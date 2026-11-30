@@ -53,6 +53,7 @@ const P = {
   notasTarea: [],     // notas que el equipo compartió en las tareas (portal_tarea_notas)
   reuniones: [],      // portal_reuniones (reunión de inicio)
   misDatos: null,    // portal_mis_datos
+  historial: [],     // portal_mis_historial
   hilos: [], mensajes: [],   // notas del cliente por tarea (portal_hilos / portal_mensajes)
   relevPreg: [],      // relevamiento_preguntas (activas)
   relevResp: [],      // relevamiento_respuestas del cliente
@@ -219,7 +220,7 @@ $('notis-leer').addEventListener('click', async () => {
 
 // ── Carga de datos: solo vistas seguras y tablas que el cliente puede leer ──
 async function cargarTodo(silencioso) {
-  const [emp, dc, dce, prep, usr, pasos, et, av, rp, rr, ra, reu, nt, cons, hil, msj, mid] = await Promise.all([
+  const [emp, dc, dce, prep, usr, pasos, et, av, rp, rr, ra, reu, nt, cons, hil, msj, mid, his] = await Promise.all([
     sb.from('cliente_empresas').select('*').order('created_at'),
     sb.from('cliente_documentos').select('id, nombre, categoria, storage_path, empresa_id, empresa, origen, created_at, tamano_bytes')
       .eq('origen', 'cliente').not('empresa_id', 'is', null).order('created_at'),
@@ -237,17 +238,19 @@ async function cargarTodo(silencioso) {
     sb.from('portal_mis_consultas').select('*').order('created_at', { ascending: false }).limit(1000),
     sb.from('portal_hilos').select('id, tarea_id, asunto, estado').not('tarea_id', 'is', null),     // una "caja de notas" por tarea
     sb.from('portal_mensajes').select('id, hilo_id, autor_tipo, autor_nombre, texto, created_at').order('created_at'),
-    sb.from('portal_mis_datos').select('*').maybeSingle()      // datos del cliente en Salario Gestión (solo lectura)
+    sb.from('portal_mis_datos').select('*').maybeSingle(),      // datos del cliente en Salario Gestión (solo lectura)
+    sb.from('portal_mis_historial').select('*').order('anio').order('mes')   // historial mensual de Salario (empresas y legajos)
   ]);
   if (emp.error || pasos.error) {
     if (!silencioso) toast('No se pudieron cargar tus datos. Probá recargar la página.');
     return;
   }
+  if (his.error) console.warn('No se pudo leer el historial de Salario (¿falta la migración 100?)', his.error);
   const nuevo = {
     empresas: emp.data || [], docs: dc.error ? [] : (dc.data || []), docsEquipo: dce.error ? [] : (dce.data || []),
     prep: prep.error ? null : prep.data, usuarios: usr.error ? [] : (usr.data || []), pasos: pasos.data || [],
     etapas: et.error ? [] : (et.data || []), avisos: av.error ? [] : (av.data || []), avisosOk: !av.error,
-    misDatos: mid.error ? null : mid.data,
+    misDatos: mid.error ? null : mid.data, historial: his.error ? [] : (his.data || []),
     hilos: hil.error ? [] : (hil.data || []), mensajes: msj.error ? [] : (msj.data || []),
     reuniones: reu.error ? [] : (reu.data || []), notasTarea: nt.error ? [] : (nt.data || []), consultas: cons.error ? [] : (cons.data || []),
     relevPreg: rp.error ? [] : (rp.data || []), relevResp: rr.error ? [] : (rr.data || []), relevAprob: ra.error ? null : ra.data
@@ -303,6 +306,16 @@ function renderPerfilDatos() {
   const stat = (t, v) => (v === null || v === undefined || v === '') ? '' : `<div><b>${esc(String(v))}</b><small>${esc(t)}</small></div>`;
   const tipo = { empresa: 'Empresa', estudio: 'Estudio contable', colegio: 'Colegio', municipalidad: 'Municipalidad' }[c.tipo];
   if ($('pc-tipo')) { $('pc-tipo').textContent = tipo || ''; $('pc-tipo').hidden = !tipo; }
+  // Cliente de soporte (sin Implementación): legajos, empresas a liquidar y personas con acceso a Salario
+  if (!tieneImpl()) {
+    const m = P.misDatos || {};
+    const empSalario = Array.isArray(m.empresas) ? m.empresas.length : 0;
+    $('perfil-datos').innerHTML =
+      stat('Legajos', m.legajos) +
+      stat('Empresas a liquidar', Math.max(P.empresas.length, empSalario)) +
+      stat('Personas con acceso a Salario', (P.usuarios || []).length);
+    return;
+  }
   $('perfil-datos').innerHTML =
     stat('Empresas a liquidar', P.prep && P.prep.empresas_declaradas) +
     stat('Personas en Salario', (P.usuarios || []).length || '') +
