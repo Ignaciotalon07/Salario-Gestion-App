@@ -83,7 +83,12 @@ window.addEventListener('app-ready', () => {
 function inicioFechasAbrir(cid) {
   const c = clientes.find(x => x.id === cid); if (!c) return;
   const pp = (typeof _reuPrep !== 'undefined') ? _reuPrep[cid] : null;
-  const faltan = pp ? pp.pasos.filter(x => !x.completo).length : 0;   // los pasos que no aplican ya vienen completos desde la base
+  // Pasos que le faltan al cliente (con nombre). Los que no aplican a su tipo (ej. estudio contable) no se cuentan.
+  const pendientes = pp && typeof _INI_PASOS !== 'undefined'
+    ? _INI_PASOS.map(([nom], i) => ({ nom, n: i + 1, e: pp.pasos.find(x => x.paso === i + 1) || {} }))
+        .filter(x => (typeof _iniAplica !== 'function' || _iniAplica(cid, x.n)) && !x.e.completo)
+    : [];
+  const faltan = pendientes.length;
   let m = document.getElementById('modal-inicio-impl');
   if (!m) {
     m = document.createElement('div'); m.id = 'modal-inicio-impl'; m.className = 'kb-modal-overlay'; m.style.display = 'none';
@@ -94,7 +99,8 @@ function inicioFechasAbrir(cid) {
   const d0 = new Date(), hoy = d0.getFullYear() + '-' + String(d0.getMonth() + 1).padStart(2, '0') + '-' + String(d0.getDate()).padStart(2, '0');
   m.innerHTML = `<div class="kb-modal acp"><div class="acp__head"><div><div class="acp__t">🚀 Iniciar implementación</div><div class="acp__s">${_acEsc(c.nombre)}</div></div><button class="kb-modal-close" onclick="inicioFechasCerrar()" style="font-size:18px">✕</button></div>
     <div class="acp__body">
-      ${faltan ? `<p class="acp__err" style="margin-bottom:8px">Atención: al cliente le faltan ${faltan} pasos de la preparación.</p>` : ''}
+      ${faltan ? `<div class="acp__err" style="margin-bottom:10px"><b>Atención: al cliente ${faltan === 1 ? 'le falta 1 paso' : 'le faltan ' + faltan + ' pasos'} de la preparación:</b>
+        <ul style="margin:6px 0 0 18px;padding:0">${pendientes.map(x => `<li>${_acEsc(x.nom)}</li>`).join('')}</ul></div>` : ''}
       <p class="acp__p">Hoy arranca la implementación: se calcula el cronograma y el cliente entra a Disponibilidad. Indicá hasta cuándo querés terminarla. El cliente recibe el aviso y ve sus tareas y fechas.</p>
       <p class="acp__p"><b>Fecha de inicio: hoy</b> (${formatFechaImpl(hoy)}).</p>
       <label class="acp__l">Fecha objetivo de fin</label><input id="ini-f-obj" class="acp__in" type="date" value="${(c.fecha_fin_objetivo || '').substring(0, 10)}" />

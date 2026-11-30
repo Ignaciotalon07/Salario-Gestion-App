@@ -99,7 +99,8 @@ function _infoQuien(email) {
 function _infoNovTitulo(n) {
   const d = _infoEsc(n.detalle || '');
   switch (n.tipo) {
-    case 'etapa_completada': return `Completó la etapa «${d}»`;
+    case 'etapa_completada': return `Completó la tarea «${d}»`;
+    case 'tarea_confirmada': return `Confirmó la tarea «${d}» (falta la confirmación del equipo)`;
     case 'empresa_cargada':  return `Cargó la empresa «${d}»`;
     case 'empresa_editada':  return `Actualizó la empresa «${d}»`;
     case 'archivo_subido':   return `Subió el archivo «${d}»`;
@@ -115,7 +116,7 @@ function _infoNovTitulo(n) {
 
 const _INFO_ICONOS = { cuit: '🪪', cant_legajos: '👥', domicilio: '📍', tipo_empleador: '🏷️', obra_social: '🩺', art: '🛡️', actividad_principal: '🏭', convenios: '📜' };
 const _INFO_ANCHOS = ['domicilio', 'actividad_principal', 'convenios'];
-const _INFO_NOV_ICONO = { etapa_completada: '✅', empresa_cargada: '🏢', empresa_editada: '✏️', archivo_subido: '📎', usuarios_cargados: '👥', cantidad_empresas: '🏢', relevamiento_aprobado: '📝', reunion_solicitada: '📅', duda_cliente: '💬', tiempo_pedido: '⏳' };
+const _INFO_NOV_ICONO = { etapa_completada: '✅', tarea_confirmada: '☑️', empresa_cargada: '🏢', empresa_editada: '✏️', archivo_subido: '📎', usuarios_cargados: '👥', cantidad_empresas: '🏢', relevamiento_aprobado: '📝', reunion_solicitada: '📅', duda_cliente: '💬', tiempo_pedido: '⏳' };
 
 function _infoVacio(v) { return v === null || v === undefined || v === ''; }
 function _infoCompletos(e) { return _INFO_CAMPOS.filter(([k]) => !_infoVacio(e[k])).length; }

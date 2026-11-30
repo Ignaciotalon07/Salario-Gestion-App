@@ -9872,3 +9872,9 @@ input[type=date]:focus {
 .sidebar-logo > div > div { min-width: 0; flex: 1; }
 .sidebar-logo .brand { font-size: 12px !important; letter-spacing: .22em !important; line-height: 1.2 !important; white-space: nowrap; }
 .sidebar-logo .sub { margin-top: 6px !important; letter-spacing: .22em; }
+
+/* Conversación con el cliente dentro del modal de tarea */
+.mtm-conv-m { margin: 6px 0; padding: 9px 12px; border-radius: 10px; background: rgba(128,128,128,.1); }
+.mtm-conv-m.cli { border-left: 3px solid #f97316; background: rgba(249,115,22,.1); }
+.mtm-conv-m.eq { border-left: 3px solid rgba(128,128,128,.45); }
+.impl-tarea__pill { display: inline-flex; align-items: center; gap: 3px; padding: 1px 8px; border-radius: 99px; font-size: 11px; font-weight: 600; background: rgba(245,158,11,.16); color: #f59e0b; }

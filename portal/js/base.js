@@ -52,6 +52,8 @@ const P = {
   consultas: [],      // consultas de soporte del cliente (portal_mis_consultas)
   notasTarea: [],     // notas que el equipo compartió en las tareas (portal_tarea_notas)
   reuniones: [],      // portal_reuniones (reunión de inicio)
+  misDatos: null,    // portal_mis_datos
+  hilos: [], mensajes: [],   // notas del cliente por tarea (portal_hilos / portal_mensajes)
   relevPreg: [],      // relevamiento_preguntas (activas)
   relevResp: [],      // relevamiento_respuestas del cliente
   relevAprob: null,   // relevamiento_aprobacion (quién y cuándo aprobó)
@@ -79,7 +81,8 @@ const claveBienv = () => 'portal-bienvenida-' + (P.cliente ? P.cliente.id : '');
 function bienvenidaVista() { try { return !!localStorage.getItem(claveBienv()); } catch (e) { return false; } }
 function marcarBienvenidaVista() { try { localStorage.setItem(claveBienv(), '1'); } catch (e) { /* sin almacenamiento */ } }
 // ¿Este cliente tiene Implementación? Los clientes de soporte de siempre no: solo ven "Mis consultas"
-function tieneImpl() { return !!(P.cliente && (P.cliente.area === 'impl' || P.prep || (P.etapas && P.etapas.length))); }
+// Solo los clientes que están en Implementación (area 'impl'). Un cliente de soporte, o que ya terminó su implementación, no la ve nunca.
+function tieneImpl() { return !!(P.cliente && P.cliente.area === 'impl'); }
 function vistaBase() {
   if (!tieneImpl()) return 'consultas';
   if (!paso(1).completo && !bienvenidaVista()) return 'bienvenida';
@@ -103,14 +106,16 @@ function irA(v) {
   document.body.classList.toggle('onb', v === 'prep');                         // Preparación a pantalla completa, sin distracciones
   document.body.classList.toggle('enprep', enPrep && v !== 'bienvenida');      // en preparación: barra de arriba con el progreso
   document.body.classList.toggle('lateral', !enPrep && v !== 'bienvenida');    // menú lateral solo pasada la preparación
-  $('sn-impl').classList.toggle('on', ['prep', 'relev', 'reunion', 'impl'].includes(v)); $('sn-cons').classList.toggle('on', v === 'consultas');
+  $('sn-impl').classList.toggle('on', ['prep', 'relev', 'reunion', 'impl'].includes(v)); $('sn-cons').classList.toggle('on', v === 'consultas' || (v === 'impl' && !tieneImpl()));
   $('sn-inicio').classList.toggle('on', v === 'inicio');
   $('sn-ayuda').classList.toggle('on', v === 'ayuda'); $('sn-config').classList.toggle('on', v === 'config');
   $('btn-perfil').classList.toggle('on', v === 'empresa');
-  $('snav-sub').classList.toggle('open', v === 'impl');
-  document.body.classList.toggle('rail', v === 'impl' && !enPrep);   // las secciones de Implementación solo se ven estando ahí
+  const conRail = v === 'impl' || (v === 'consultas' && !tieneImpl());     // menú lateral: Implementación, o Mis registros (cliente de soporte)
+  $('snav-sub').classList.toggle('open', conRail);
+  document.body.classList.toggle('rail', conRail && !enPrep);   // las secciones de Implementación solo se ven estando ahí
   window.scrollTo(0, 0);
   if (ALENTRAR[v]) ALENTRAR[v]();
+  if (typeof marcarRailSop === 'function') marcarRailSop(v);
   if (v === 'impl' && typeof aplicarTabImpl === 'function') aplicarTabImpl();
 }
 const volver = () => irA(vistaBase());
@@ -167,7 +172,7 @@ const NT_SVG = {
   flag: '<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>',
   bell: '<path d="M18 8a6 6 0 10-12 0c0 7-3 8-3 8h18s-3-1-3-8M13.7 20a2 2 0 01-3.4 0"/>'
 };
-const NT_ICO = { reunion_confirmada: 'cal', respuesta_equipo: 'chat', paso_revisado: 'ok', paso_ajustes: 'nota', tiempo_respondido: 'reloj', implementacion_iniciada: 'flag', tarea_completada: 'ok', nota_tarea: 'nota' };
+const NT_ICO = { reunion_confirmada: 'cal', respuesta_equipo: 'chat', paso_revisado: 'ok', paso_ajustes: 'nota', tiempo_respondido: 'reloj', implementacion_iniciada: 'flag', tarea_completada: 'ok', nota_tarea: 'nota', tarea_confirmada_equipo: 'ok' };
 function renderAvisos() {
   const bell = $('bell');
   if (!P.avisosOk) { bell.parentElement.hidden = true; return; }
@@ -178,8 +183,10 @@ function renderAvisos() {
   $('bell-n').textContent = nuevos; $('bell-n').hidden = !nuevos;
   $('nd-sub').textContent = P.avisos.length ? (nuevos ? nuevos + (nuevos === 1 ? ' sin leer' : ' sin leer') : 'Todo al día') : '';
   const item = a => {
-    const iraT = (a.tipo === 'tarea_completada' || a.tipo === 'nota_tarea') && a.ref_id;   // avisos que llevan a una tarea
-    return `<div class="nt ${esNuevo(a) ? 'nuevo' : ''}${iraT ? ' ir' : ''}" data-aviso="${esc(a.id)}"${iraT ? ' data-tarea="' + esc(a.ref_id) + '" title="Ver la tarea"' : ''}><span class="i"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${NT_SVG[NT_ICO[a.tipo]] || NT_SVG.bell}</svg></span><div><b>${esc(TITULO_AVISO[a.tipo] || a.titulo)}</b>${a.detalle ? '<p>' + esc(a.detalle) + '</p>' : ''}<small>${hace(a.created_at)}${iraT ? ' · Ver la tarea →' : ''}</small></div></div>`;
+    // Avisos que llevan a una tarea (la respuesta del equipo guarda el hilo: de ahí sale la tarea)
+    const tid = a.tipo === 'respuesta_equipo' ? ((P.hilos || []).find(h => h.id === a.ref_id) || {}).tarea_id : (a.tipo === 'tarea_completada' || a.tipo === 'nota_tarea' || a.tipo === 'tarea_confirmada_equipo') ? a.ref_id : null;
+    const iraT = !!tid;
+    return `<div class="nt ${esNuevo(a) ? 'nuevo' : ''}${iraT ? ' ir' : ''}" data-aviso="${esc(a.id)}"${iraT ? ' data-tarea="' + esc(tid) + '" data-aviso-tipo="' + esc(a.tipo) + '" title="Ver la tarea"' : ''}><span class="i"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${NT_SVG[NT_ICO[a.tipo]] || NT_SVG.bell}</svg></span><div><b>${esc(TITULO_AVISO[a.tipo] || a.titulo)}</b>${a.detalle ? '<p>' + esc(a.detalle) + '</p>' : ''}<small>${hace(a.created_at)}${iraT ? ' · Ver la tarea →' : ''}</small></div></div>`;
   };
   const nu = P.avisos.filter(esNuevo), vi = P.avisos.filter(a => !esNuevo(a));
   $('notis-lista').innerHTML = P.avisos.length
@@ -212,7 +219,7 @@ $('notis-leer').addEventListener('click', async () => {
 
 // ── Carga de datos: solo vistas seguras y tablas que el cliente puede leer ──
 async function cargarTodo(silencioso) {
-  const [emp, dc, dce, prep, usr, pasos, et, av, rp, rr, ra, reu, nt, cons] = await Promise.all([
+  const [emp, dc, dce, prep, usr, pasos, et, av, rp, rr, ra, reu, nt, cons, hil, msj, mid] = await Promise.all([
     sb.from('cliente_empresas').select('*').order('created_at'),
     sb.from('cliente_documentos').select('id, nombre, categoria, storage_path, empresa_id, empresa, origen, created_at, tamano_bytes')
       .eq('origen', 'cliente').not('empresa_id', 'is', null).order('created_at'),
@@ -227,7 +234,10 @@ async function cargarTodo(silencioso) {
     sb.from('relevamiento_aprobacion').select('*').maybeSingle(),
     sb.from('portal_reuniones').select('*').eq('tipo', 'inicio').order('created_at', { ascending: false }).limit(5),
     sb.from('portal_tarea_notas').select('*').order('created_at'),
-    sb.from('portal_mis_consultas').select('*').order('created_at', { ascending: false }).limit(1000)
+    sb.from('portal_mis_consultas').select('*').order('created_at', { ascending: false }).limit(1000),
+    sb.from('portal_hilos').select('id, tarea_id, asunto, estado').not('tarea_id', 'is', null),     // una "caja de notas" por tarea
+    sb.from('portal_mensajes').select('id, hilo_id, autor_tipo, autor_nombre, texto, created_at').order('created_at'),
+    sb.from('portal_mis_datos').select('*').maybeSingle()      // datos del cliente en Salario Gestión (solo lectura)
   ]);
   if (emp.error || pasos.error) {
     if (!silencioso) toast('No se pudieron cargar tus datos. Probá recargar la página.');
@@ -237,6 +247,8 @@ async function cargarTodo(silencioso) {
     empresas: emp.data || [], docs: dc.error ? [] : (dc.data || []), docsEquipo: dce.error ? [] : (dce.data || []),
     prep: prep.error ? null : prep.data, usuarios: usr.error ? [] : (usr.data || []), pasos: pasos.data || [],
     etapas: et.error ? [] : (et.data || []), avisos: av.error ? [] : (av.data || []), avisosOk: !av.error,
+    misDatos: mid.error ? null : mid.data,
+    hilos: hil.error ? [] : (hil.data || []), mensajes: msj.error ? [] : (msj.data || []),
     reuniones: reu.error ? [] : (reu.data || []), notasTarea: nt.error ? [] : (nt.data || []), consultas: cons.error ? [] : (cons.data || []),
     relevPreg: rp.error ? [] : (rp.data || []), relevResp: rr.error ? [] : (rr.data || []), relevAprob: ra.error ? null : ra.data
   };
@@ -279,7 +291,9 @@ async function iniciarPortal() {
   $('p-av').textContent = iniciales(cli.nombre); $('pc-av').textContent = iniciales(cli.nombre);
   mostrar('portal');
   await cargarTodo(false);
-  irA(vistaBase());
+  // Al ingresar: pasada la preparación se aterriza en Inicio (no en Implementación); durante la preparación sigue el flujo de pasos
+  const base = vistaBase();
+  irA(base === 'impl' || base === 'consultas' ? 'inicio' : base);
 }
 
 // ── Panel del usuario: todos sus datos (cliente, empresa y accesos) ──
@@ -299,8 +313,50 @@ RENDERS.push(renderPerfilDatos);
 
 
 // ── Inicio: portada con saludo, próximo paso, números y ayuda ──
+// Inicio de un cliente de soporte: resumen de sus consultas (sin nada de implementación)
+function renderInicioSoporte() {
+  const hora = new Date().getHours();
+  const saludo = hora < 12 ? 'Buen día' : hora < 20 ? 'Buenas tardes' : 'Buenas noches';
+  const todas = P.consultas || [];
+  const mes = new Date().toISOString().slice(0, 7);
+  const delMes = todas.filter(c => String(c.created_at).slice(0, 7) === mes).length;
+  const res = todas.filter(c => c.resuelto === 'si').length;
+  const pRes = todas.length ? Math.round(res / todas.length * 100) : 0;
+  const cuenta = {}; todas.forEach(c => { if (c.categoria) cuenta[c.categoria] = (cuenta[c.categoria] || 0) + 1; });
+  const tops = Object.entries(cuenta).sort((a, b) => b[1] - a[1]).slice(0, 4);
+  const ult = todas[0];   // vienen de la más nueva a la más vieja
+  const ico = p => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
+  const IC = { arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>', up: '<path d="M7 17L17 7M8 7h9v9"/>', chat: '<path d="M21 12a8 8 0 01-11.6 7.1L4 20l1-4.6A8 8 0 1121 12z"/>',
+    check: '<circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7L16 9.5"/>', cal: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18"/>', chart: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>' };
+  const stats = [[IC.chart, String(todas.length), 'Consultas en total'], [IC.cal, String(delMes), 'Este mes'], [IC.check, todas.length ? pRes + '%' : '—', 'Resueltas']];
+  const d = ult ? new Date(ult.created_at) : null;
+  const ptit = ult ? (ult.categoria || 'Consulta') + (ult.subtema ? ' · ' + ult.subtema : '') : 'Todavía no hay consultas';
+  const pdesc = ult ? (ult.descripcion ? (ult.descripcion.length > 120 ? ult.descripcion.slice(0, 120) + '…' : ult.descripcion) : 'Consulta del ' + fmtFecha(ult.created_at) + '.') : 'Cuando nos escribas por soporte, vas a ver acá cada consulta con su respuesta.';
+  $('inicio-cont').innerHTML = `<div class="hm">
+    <div class="hm-top">
+      <div class="hm-l">
+        <div class="hm-eye">Soporte <i></i> Acompañamiento <i></i> Salario</div>
+        <h1>${saludo},<br><em>${esc(P.cliente.nombre)}</em></h1>
+        <p>${todas.length ? 'Acá tenés el resumen de tus consultas de soporte. Entrá a Mis registros para ver el detalle de cada una.' : 'Cuando nos escribas por soporte, vas a ver acá tus consultas y sus métricas.'}</p>
+        <div class="hm-cta"><button class="hm-btn" type="button" data-ir="consultas">Ver mis registros${ico(IC.arrow)}</button><button class="hm-ghost" type="button" id="hm-chat"><span>${ico(IC.chat)}</span>Hablar con el equipo</button></div>
+      </div>
+      <ul class="hm-et">${tops.length ? tops.map(([k, n]) => `<li class="ok">${esc(k)} · ${n}</li>`).join('') : '<li>Sin consultas todavía</li>'}</ul>
+    </div>
+    <div class="hm-bot">
+      <div class="hm-g hm-prox"><div class="hm-pi">${ico(IC.chat)}</div>
+        <div class="hm-px"><div class="hm-pt"><small>Tu última consulta</small><span>${d ? d.getDate() + '/' + String(d.getMonth() + 1).padStart(2, '0') : ''}</span></div><h3>${esc(ptit)}</h3><p>${esc(pdesc)}</p>
+          <button class="hm-lnk" type="button" data-ir="consultas">Ver mis registros${ico(IC.arrow)}</button></div></div>
+      <div class="hm-g hm-stats">${stats.map(([ic, v, l]) => `<div>${ico(ic)}<b>${esc(v)}</b><small>${esc(l)}</small></div>`).join('')}</div>
+      <div class="hm-g hm-eq"><button class="hm-go" type="button" id="hm-chat2" aria-label="Escribirnos">${ico(IC.up)}</button>
+        <h3>¿Necesitás una mano?</h3><p>Escribinos y te respondemos de lunes a viernes de 09:00 a 17:00.</p>
+        <div class="hm-bar"><i style="width:${pRes}%"></i></div></div>
+    </div></div>`;
+  ['hm-chat', 'hm-chat2'].forEach(id => { const b = $(id); if (b) b.addEventListener('click', () => $('rq-chat').click()); });
+}
+
 function renderInicio() {
   if (!P.cliente || !$('inicio-cont')) return;
+  if (!tieneImpl()) { renderInicioSoporte(); return; }
   const hora = new Date().getHours();
   const saludo = hora < 12 ? 'Buen día' : hora < 20 ? 'Buenas tardes' : 'Buenas noches';
   const aplican = pasosAplican(), hechos = aplican.filter(n => paso(n).completo).length;
@@ -326,6 +382,11 @@ function renderInicio() {
     tag = 'Tu próxima tarea';
     ptit = mia ? mia.tarea : 'Estás al día'; pdesc = mia ? (mia.fecha_fin ? 'Vence el ' + fmtFechaLarga(mia.fecha_fin) + '.' : 'Es una tarea que te toca a vos.') : 'No tenés tareas pendientes. Nosotros nos ocupamos del resto.';
     pbtn = 'Ver mis tareas'; pattr = 'data-ir="impl"';
+  } else if (prep && r && r.estado === 'realizada') {
+    const t = tileHorario(r.confirmado_inicio);
+    sub = 'Ya nos juntamos. Estamos armando tu cronograma de implementación: apenas lo confirmemos, ves acá tus tareas y tu avance.';
+    tag = 'Reunión de inicio realizada'; ptit = t.dia + ' ' + t.num + ' de ' + t.mes + ', ' + t.hi + ' h'; pdesc = 'Tu implementación todavía no arrancó: estamos preparándola.';
+    pbtn = 'Ver cronograma'; pattr = 'data-ir="impl"';
   } else if (prep && conf) {
     const t = tileHorario(r.confirmado_inicio);
     sub = 'Tu reunión de inicio está confirmada. Después de hablar armamos tu cronograma.';
@@ -334,7 +395,7 @@ function renderInicio() {
   } else if (prep && r) {
     sub = 'Completaste tu parte. Estamos coordinando la reunión de inicio.';
     tag = 'Reunión de inicio'; ptit = 'Esperando confirmación'; pdesc = 'Propusiste ' + r.propuestas.length + (r.propuestas.length === 1 ? ' horario' : ' horarios') + '. Apenas confirmemos uno te avisamos.';
-    pbtn = 'Ver o cambiar horarios'; pattr = 'data-ir="reunion"';
+    pbtn = 'Ver cronograma'; pattr = 'data-ir="impl"';
   } else if (prep) {
     sub = 'Completaste tu preparación. Solo falta coordinar la reunión de inicio.';
     tag = 'Último paso'; ptit = 'Coordinar la reunión'; pdesc = 'Elegí hasta 3 horarios y nosotros confirmamos uno.';
@@ -349,7 +410,7 @@ function renderInicio() {
   // Los tres números de la barra central
   const stats = run
     ? [[IC.chart, pctT + '%', 'Avance general'], [IC.check, et.filter(e => e.estado === 'completada').length + '/' + et.length, 'Tareas completas'], [IC.flag, (et.map(e => e.fecha_fin).filter(Boolean).sort().pop() ? fmtFecha(et.map(e => e.fecha_fin).filter(Boolean).sort().pop()) : '—'), 'Fin estimado']]
-    : [[IC.check, hechos + '/' + aplican.length, 'Pasos completos'], [IC.cal, conf ? 'Confirmada' : r ? 'Pendiente' : 'Sin pedir', 'Reunión de inicio'], [IC.file, String((P.docs || []).length), 'Archivos subidos']];
+    : [[IC.check, hechos + '/' + aplican.length, 'Pasos completos'], [IC.cal, conf ? (r.estado === 'realizada' ? 'Realizada' : 'Confirmada') : r ? 'Pendiente' : 'Sin pedir', 'Reunión de inicio'], [IC.file, String((P.docs || []).length), 'Archivos subidos']];
   const avance = run ? pctT : Math.round(hechos / aplican.length * 100);
   const ETAPAS = ['Preparación', 'Reunión de inicio', 'Cronograma', 'Arranque'];
 

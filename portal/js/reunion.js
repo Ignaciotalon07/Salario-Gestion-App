@@ -70,11 +70,12 @@ function renderReunion() {
     const t = tileHorario(r.confirmado_inicio), real = r.estado === 'realizada';
     html = `<div class="rq-card rq-est rq-conf">
       <div class="rq-est__top"><div class="rq-pulse rq-pulse--ok"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></div>
-        <div><span class="rq-badge rq-badge--ok">${real ? 'Reunión realizada' : 'Reunión confirmada'}</span><h2>Reunión de inicio${r.confirmado_por ? ' con ' + esc(r.confirmado_por) : ''}</h2>
+        <div><span class="rq-badge rq-badge--ok">${real ? 'Reunión realizada' : 'Reunión confirmada'}</span><h2>Reunión de inicio con el equipo de Salario</h2>
         <p>${real ? 'Ya nos juntamos. Ahora el equipo arma tu cronograma de implementación.' : 'Ya tenemos fecha. Te esperamos por Google Meet.'}</p></div></div>
       <div class="rq-conf__hero"><div class="rq-cal rq-cal--xl"><span>${esc(t.dia)}</span><b>${esc(t.num)}</b><span>${esc(t.mes)}</span></div>
         <div class="rq-conf__d"><small>Horario</small><b>${esc(t.hi)} a ${esc(t.hf)}</b><span>Google Meet · 45 min</span>
-        ${!real && r.meet_url ? `<a class="btn rq-meet" href="${esc(r.meet_url)}" target="_blank" rel="noopener">Unirme al Meet</a>` : ''}</div></div>
+        ${!real && r.meet_url ? `<a class="btn rq-meet" href="${esc(r.meet_url)}" target="_blank" rel="noopener">Unirme al Meet</a>` : ''}
+        ${real ? '<button class="btn rq-meet" type="button" data-ver-cronograma="1">Ver cronograma →</button>' : ''}</div></div>
       ${real ? '' : `<div class="rq-h">Para llegar preparado</div>
       <div class="rq-prep"><div><b>1</b>Tené a mano el relevamiento y una liquidación reciente.</div><div><b>2</b>Probá el link de Meet unos minutos antes.</div><div><b>3</b>Si no podés asistir, avisanos con tiempo y reprogramamos.</div></div>
       <p class="rq-pie">Mientras tanto podés revisar o corregir tus datos. Después de la reunión arranca tu implementación con todas las tareas.</p>`}
@@ -149,4 +150,10 @@ $('ay-q').addEventListener('input', () => {
   const t = $('ay-q').value.trim().toLowerCase(); let hay = 0;
   document.querySelectorAll('#v-ayuda .ay-q').forEach(d => { const ok = !t || d.textContent.toLowerCase().includes(t); d.hidden = !ok; if (ok) hay++; if (t && ok) d.open = true; });
   $('ay-nada').hidden = !!hay;
+});
+
+// Reunión realizada: "Ver cronograma" lleva al Inicio de Implementación (tareas y métricas, o el aviso de que todavía se está preparando)
+document.addEventListener('click', ev => {
+  if (!ev.target.closest('[data-ver-cronograma]')) return;
+  tabImpl = 'inicio'; irA('impl');
 });

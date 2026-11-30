@@ -37,9 +37,32 @@ function filaPreparacion(n, nombre, r) {
   return `<div class="it ok"><div class="dot">✓</div><div class="t">${esc(nombre)}<small>${sub}</small></div>${boton}</div>`;
 }
 // Editar un paso: se va a Preparación y se marca el paso elegido
+// Ya dentro de la plataforma, "Editar" lleva directo al lugar donde se edita ese dato (no vuelve a la línea de pasos)
+// y ese lugar parpadea en naranja para que se vea a dónde se llegó.
+function parpadear(sel) {
+  setTimeout(() => {
+    const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (!el) return;
+    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    el.classList.remove('flash-t'); void el.offsetWidth; el.classList.add('flash-t');
+    setTimeout(() => el.classList.remove('flash-t'), 2400);
+  }, 380);
+}
+function editarPasoEnPlataforma(n) {
+  if (n === 1 || n === 2) {                      // datos de la empresa: perfil + formulario completo con todos los campos
+    irA('empresa'); parpadear('.pr-p--datos');
+    if (P.principal) setTimeout(() => abrirFormulario(P.principal, true, false), 1300);
+  } else if (n === 3) {                          // usuarios de Salario: perfil, sección de usuarios
+    irA('empresa'); parpadear($('e-usuarios') ? $('e-usuarios').closest('.pr-p') : null);
+  } else if (n === 4 || n === 5) {               // logo, firma, liquidaciones: Documentos
+    irA('docs'); parpadear('#d-check');
+  } else if (n === 6) {                          // cantidad de empresas: pestaña Empresas
+    irA('empresas'); parpadear('#e-empresas');
+  } else irAPaso(n);
+}
 document.addEventListener('click', ev => {
   const b = ev.target.closest('[data-editar-paso]'); if (!b) return;
-  irAPaso(+b.dataset.editarPaso);
+  if (typeof iniciada === 'function' && (prepCompleta() || iniciada())) editarPasoEnPlataforma(+b.dataset.editarPaso);
+  else irAPaso(+b.dataset.editarPaso);
 });
 
 function renderImplPre() {
@@ -54,7 +77,7 @@ function renderImplPre() {
     msg = r ? 'Recibimos tu pedido de reunión. Apenas confirmemos un horario te avisamos y vas a ver acá el link de Meet.' : 'Ya completaste tu preparación. Solo falta coordinar la reunión de inicio.';
   } else {
     etapa = 'Armando tu cronograma';
-    msg = 'El equipo de Salario está confirmando tus tareas. Pronto las vas a ver acá, cuando den inicio a tu implementación.';
+    msg = 'Tu implementación todavía no arrancó: estamos preparando el cronograma y tus tareas. Apenas el equipo lo confirme, las vas a ver acá con su avance y tus métricas.';
   }
   // Las 4 etapas, en línea
   // Cuatro tarjetas a todo el ancho; la etapa actual se resalta
@@ -70,7 +93,7 @@ function renderImplPre() {
   if (conf) {
     const t = tileHorario(r.confirmado_inicio);
     bloque = `<div class="pi-reu"><div class="rq-cal"><span>${esc(t.dia)}</span><b>${esc(t.num)}</b><span>${esc(t.mes)}</span></div>
-      <div class="pi-reu__d"><small>Tu reunión de inicio</small><b>${esc(t.hi)} a ${esc(t.hf)}</b><span>Google Meet · 45 min</span>
+      <div class="pi-reu__d"><small>${r.estado === 'realizada' ? 'Reunión de inicio realizada' : 'Tu reunión de inicio'}</small><b>${esc(t.hi)} a ${esc(t.hf)}</b><span>${r.estado === 'realizada' ? '<i class="pi-hecha">✓ Realizada</i> · ' : ''}Google Meet · 45 min</span>
       <div class="pi-reu__b">${r.estado === 'confirmada' && r.meet_url ? `<a class="btn" href="${esc(r.meet_url)}" target="_blank" rel="noopener">Unirme al Meet</a>` : ''}<button class="btn sec" type="button" data-ir="reunion">Ver detalles</button></div></div></div>`;
   } else if (r) {
     bloque = `<div class="pi-reu"><div class="rq-pulse"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg></div>

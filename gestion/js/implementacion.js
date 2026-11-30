@@ -941,6 +941,9 @@ async function initImplementacion() {
       }
     }
 
+    // Tareas donde el cliente escribió desde el portal (hay hilo) → indicador 💬
+    await _convTareasCargar();
+
     // Cargar archivos adjuntos de todas las tareas
     implTareaArchivos = {};
     if (implTareas.length > 0) {
@@ -1950,7 +1953,12 @@ function renderImplTarea(t, idxEnFase, tareasDeFase, numGlobal) {
   // Badge de responsable con asesor (pre-calculado para no anidar template literals)
   const asesorMostrar = t.asesor || t.asesor_plantilla;
   const mostrarAsesor = (t.responsable_tipo === 'equipo' || t.responsable_tipo === 'ambos') && asesorMostrar;
-  const respBadgeConAsesor = '<span class="badge ' + respBadge + '" title="Responsable">' + respLabel + (mostrarAsesor ? ' · ' + asesorMostrar.split(' ')[0] : '') + '</span>';
+  let respBadgeConAsesor = '<span class="badge ' + respBadge + '" title="Responsable">' + respLabel + (mostrarAsesor ? ' · ' + asesorMostrar.split(' ')[0] : '') + '</span>';
+  // Tareas de ambos: se completan cuando confirman los dos lados
+  if (t.responsable_tipo === 'ambos' && !isCompleted) {
+    if (t.confirm_cliente_at) respBadgeConAsesor += ' <span class="badge b-green" title="El cliente ya la confirmó desde el portal">✓ Cliente confirmó</span>';
+    if (t.confirm_equipo_at) respBadgeConAsesor += ' <span class="badge b-blue" title="' + (t.confirm_equipo_por || 'El equipo') + ' ya la confirmó">✓ Equipo confirmó</span>';
+  }
 
   const fechaCell = isCompleted
     ? `<div class="impl-tarea__fecha-done" title="Completada el ${formatFechaImpl(t.fecha_completada)}">✓ ${formatFechaImpl(t.fecha_completada)}</div>`
@@ -1979,8 +1987,9 @@ function renderImplTarea(t, idxEnFase, tareasDeFase, numGlobal) {
   const archivosCount = (implTareaArchivos[t.id] || []).length;
   const totalContenido = notasCount + archivosCount;
   const isExpanded = !!(window._implTareaExpanded && window._implTareaExpanded[t.id]);
-  const notasIndicator = totalContenido > 0
-    ? `<span class="impl-tarea__notas-btn impl-tarea__notas-btn--has" title="${notasCount} nota${notasCount !== 1 ? 's' : ''}, ${archivosCount} archivo${archivosCount !== 1 ? 's' : ''}">📝<span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#f59e0b;margin-left:1px;vertical-align:middle;position:relative;top:-1px"></span></span>`
+  const hayConv = !!(window._implConvTareas && window._implConvTareas.has(t.id));
+  const notasIndicator = (totalContenido > 0 || hayConv)
+    ? `<span class="impl-tarea__notas-btn impl-tarea__notas-btn--has impl-tarea__pill" title="${notasCount} nota${notasCount !== 1 ? 's' : ''}, ${archivosCount} archivo${archivosCount !== 1 ? 's' : ''}${hayConv ? ' · el cliente escribió desde el portal' : ''}">${totalContenido > 0 ? '📝' + (notasCount ? ' ' + notasCount : '') : ''}${hayConv ? ' 💬' : ''}</span>`
     : '';
 
   // Vencida: fecha estimada en el pasado sin completar
@@ -2245,6 +2254,25 @@ async function cambiarEstadoTarea(tareaId, nuevoEstado) {
       renderImplementacion(); // revertir el select al estado anterior
       return;
     }
+  }
+
+  // Tarea de AMBOS con el cliente usando el portal: se completa solo cuando confirman los dos lados
+  if (nuevoEstado === 'completada' && t.responsable_tipo === 'ambos' && (window._prepEst[t.cliente_id] || {}).portal && !t.confirm_cliente_at) {
+    if (t.confirm_equipo_at) { toast('Ya confirmaste esta tarea de tu lado. Falta la confirmación del cliente.'); renderImplementacion(); return; }
+    if (!confirm('Esta tarea es de ambos (equipo y cliente).\n\nVas a confirmar tu parte. Se completa cuando el cliente también la confirme desde el portal.\n\n' + t.tarea)) { renderImplementacion(); return; }
+    try {
+      const quien = (typeof currentMember !== 'undefined' && currentMember) ? currentMember.nombre : 'Equipo';
+      const ahora = new Date().toISOString();
+      await dbUpdate('implementacion_tareas', tareaId, { confirm_equipo_at: ahora, confirm_equipo_por: quien });
+      t.confirm_equipo_at = ahora; t.confirm_equipo_por = quien;
+      logImplEvento(tareaId, 'estado', 'Confirmada por el equipo (falta la confirmación del cliente)');
+      toast('Confirmaste tu parte. Falta que confirme el cliente desde el portal.');
+    } catch (e) { console.error(e); alert('No se pudo confirmar: ' + e.message); }
+    renderImplementacion();
+    return;
+  }
+  if (nuevoEstado === 'completada' && t.responsable_tipo === 'ambos' && t.confirm_cliente_at && !t.confirm_equipo_at) {
+    if (!confirm('El cliente ya confirmó esta tarea de su lado.\n\nAl confirmar de tu lado, la tarea queda completada.')) { renderImplementacion(); return; }
   }
 
   const estadoAnterior = t.estado;
@@ -4571,7 +4599,7 @@ function _refreshModalNotasArchivos(tareaId) {
       </div>
     </div>`).join('');
 
-  container.innerHTML = `
+  container.innerHTML = _convHtml(tareaId) + `
     <!-- Notas -->
     <div class="mtm-seccion">
       <div class="mtm-seccion-header">
@@ -4604,7 +4632,67 @@ function _refreshModalNotasArchivos(tareaId) {
         ? archivosHTML
         : '<div class="mtm-empty">Sin archivos adjuntos.</div>'}
     </div>`;
+  if (!(tareaId in _convCache)) _convCargar(tareaId);
 }
+
+// ────────── Modal de tarea: conversación con el cliente (notas que escribe desde el portal) ──────────
+window._implConvTareas = window._implConvTareas || new Set();
+async function _convTareasCargar() {
+  try {
+    const { data, error } = await sb().from('portal_hilos').select('tarea_id').not('tarea_id', 'is', null);
+    if (error) throw error;
+    window._implConvTareas = new Set((data || []).map(h => h.tarea_id));
+  } catch (e) { console.warn('No se pudieron cargar las conversaciones de tareas', e); }
+}
+const _convCache = {};      // tarea_id -> { hilo, msgs } (hilo null = el cliente nunca escribió en esa tarea)
+const _convBorrador = {};   // respuesta a medio escribir por tarea
+async function _convCargar(tareaId) {
+  _convCache[tareaId] = _convCache[tareaId] || { hilo: null, msgs: [] };   // evita pedidos repetidos
+  try {
+    const h = await sb().from('portal_hilos').select('id, cliente_id, estado').eq('tarea_id', tareaId).maybeSingle();
+    if (h.error) throw h.error;
+    let msgs = [];
+    if (h.data) {
+      const m = await sb().from('portal_mensajes').select('id, autor_tipo, autor_nombre, texto, created_at').eq('hilo_id', h.data.id).order('created_at');
+      if (m.error) throw m.error; msgs = m.data || [];
+    }
+    _convCache[tareaId] = { hilo: h.data || null, msgs };
+  } catch (e) { console.warn('No se pudo cargar la conversación de la tarea', e); }
+  if (window._modalTareaId === tareaId) _refreshModalNotasArchivos(tareaId);
+}
+function _convHtml(tareaId) {
+  const c = _convCache[tareaId];
+  if (!c || !c.hilo) return '';
+  const nuevos = c.msgs.length;
+  return `<div class="mtm-seccion mtm-conv">
+    <div class="mtm-seccion-header"><span class="mtm-seccion-titulo">💬 Conversación con el cliente${nuevos ? ` (${nuevos})` : ''}</span></div>
+    ${c.msgs.map(m => `<div class="mtm-conv-m ${m.autor_tipo === 'equipo' ? 'eq' : 'cli'}">
+      <div class="mtm-nota-header"><span class="mtm-nota-autor">${escapeHtmlImpl(m.autor_tipo === 'equipo' ? (m.autor_nombre || 'Equipo') : (m.autor_nombre || 'Cliente') + ' (cliente)')}</span><span class="mtm-nota-time">${tiempoRelativoImpl(m.created_at)}</span></div>
+      <div class="mtm-nota-texto">${escapeHtmlImpl(m.texto)}</div></div>`).join('')}
+    <textarea class="mtm-nota-textarea" id="mtm-conv-input-${tareaId}" style="display:block" placeholder="Responderle al cliente (le llega a su portal y a su campanita)…" oninput="_convBorrador['${tareaId}']=this.value">${escapeHtmlImpl(_convBorrador[tareaId] || '')}</textarea>
+    <div style="margin-top:8px"><button class="btn-primary btn-primary--sm" onclick="convResponder('${tareaId}')">Responder</button></div></div>`;
+}
+async function convResponder(tareaId) {
+  const ta = document.getElementById('mtm-conv-input-' + tareaId); if (!ta) return;
+  const texto = ta.value.trim(); const c = _convCache[tareaId];
+  if (!texto) { ta.focus(); return; }
+  if (!c || !c.hilo || typeof currentMember === 'undefined' || !currentMember) return;
+  try {
+    await dbInsert('portal_mensajes', { hilo_id: c.hilo.id, cliente_id: c.hilo.cliente_id, autor_tipo: 'equipo', autor_nombre: currentMember.nombre, texto });
+    delete _convBorrador[tareaId];
+    await _convCargar(tareaId);
+    toast('Respuesta enviada al cliente');
+  } catch (e) { console.error(e); alert('No se pudo enviar la respuesta: ' + e.message); }
+}
+// Si el cliente escribe mientras tengo abierta la tarea, se actualiza solo
+window.addEventListener('app-ready', () => {
+  try {
+    sb().channel('conv-tareas').on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'portal_mensajes' }, () => {
+      const id = window._modalTareaId; if (id) _convCargar(id);
+      _convTareasCargar().then(() => { if (typeof renderImplementacion === 'function') renderImplementacion(); });
+    }).subscribe();
+  } catch (e) { console.warn('Sin realtime de conversaciones', e); }
+});
 
 /** Muestra/oculta el form de nota dentro del modal */
 function _toggleModalNotaForm(tareaId) {

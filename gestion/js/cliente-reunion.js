@@ -82,7 +82,7 @@ const _INI_PASOS = [
   ['Liquidaciones y Excel de control', 'documentos'], ['Cantidad de empresas', 'info'], ['Relevamiento inicial', 'relev'], ['Reunión de inicio', 'info']
 ];
 // Línea de tiempo lateral: lo que el cliente fue completando en su app y lo que todavía le falta
-const _TL_ICONO = { etapa_completada: '✅', empresa_cargada: '🏢', empresa_editada: '✏️', archivo_subido: '📎', usuarios_cargados: '👥', cantidad_empresas: '🏢', relevamiento_aprobado: '📝', reunion_solicitada: '📅', duda_cliente: '💬', tiempo_pedido: '⏳' };
+const _TL_ICONO = { etapa_completada: '✅', tarea_confirmada: '☑️', empresa_cargada: '🏢', empresa_editada: '✏️', archivo_subido: '📎', usuarios_cargados: '👥', cantidad_empresas: '🏢', relevamiento_aprobado: '📝', reunion_solicitada: '📅', duda_cliente: '💬', tiempo_pedido: '⏳' };
 function _iniTimelineHtml(cid) {
   const pp = _reuPrep[cid]; if (!pp) return '';
   const fmt = iso => new Date(iso).toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit' }) + ' ' + new Date(iso).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' });

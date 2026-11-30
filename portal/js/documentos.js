@@ -33,8 +33,32 @@ function requeridosDoc() {
   if (pasoAplica(5)) r.push({ cat: 'liquidacion', nombre: 'PDF de liquidaciones', ayuda: 'Dos liquidaciones de meses distintos', n: 2 }, { cat: 'control', nombre: 'Excel de control', ayuda: 'Si lo tenés, con sus fórmulas', n: 1, opcional: true });
   return r;
 }
+const esEstudio = () => !!(P.cliente && P.cliente.tipo === 'estudio');
+const nombreEmp = e => e.nombre || e.razon_social || 'Empresa';
+// Estudio contable: los archivos se suben y se muestran por cada una de las empresas que liquida (sin contar el estudio)
+function renderDocumentosEstudio() {
+  const otras = P.empresas.filter(e => !e.es_principal);
+  const cuenta = id => P.docs.filter(d => d.empresa_id === id).length;
+  $('d-check').innerHTML = `<div class="ck-h"><div><h2>Archivos de tus empresas</h2><p>Como estudio contable, subí acá los archivos de cada una de las empresas que liquidás: logo, firma, liquidaciones y lo que quieras compartirnos. Los ordenamos por empresa para que no se mezclen.</p></div>${otras.length ? `<span class="ck-n">${otras.length} ${otras.length === 1 ? 'empresa' : 'empresas'}</span>` : ''}</div>` + (otras.length
+    ? otras.map(e => `<div class="ck-i ${cuenta(e.id) ? 'ok' : ''}"><span class="ck-m">${cuenta(e.id) ? '✓' : ''}</span><div class="ck-t"><b>${esc(nombreEmp(e))}</b><small>${cuenta(e.id) ? cuenta(e.id) + (cuenta(e.id) === 1 ? ' archivo subido' : ' archivos subidos') : 'Todavía no subiste archivos de esta empresa'}</small></div><button class="btn ${cuenta(e.id) ? 'sec' : ''} sm" type="button" data-subir-emp="${esc(e.id)}">${cuenta(e.id) ? 'Agregar archivos' : 'Subir archivos'}</button></div>`).join('')
+    : '<div class="ck-i"><span class="ck-m"></span><div class="ck-t"><b>Primero cargá tus empresas</b><small>Agregá cada empresa en la pestaña Empresas y después subí sus archivos acá.</small></div><button class="btn sm" type="button" data-ir="empresas">Ir a Empresas</button></div>');
+  // Todos los archivos del cliente, agrupados por empresa
+  const grupos = otras.map(e => ({ titulo: nombreEmp(e), lista: P.docs.filter(d => d.empresa_id === e.id) }));
+  const ids = new Set(otras.map(e => e.id));
+  const sueltos = P.docs.filter(d => !ids.has(d.empresa_id));
+  if (sueltos.length) grupos.push({ titulo: 'Otros archivos', lista: sueltos });
+  $('d-propios').innerHTML = `<div class="pg-t"><b>Archivos por empresa</b><span>${P.docs.length}</span></div>` + (P.docs.length
+    ? grupos.filter(g => g.lista.length).map(g => `<details class="up-emp" open><summary><span class="nm">${esc(g.titulo)}</span><span class="cnt">${g.lista.length} ${g.lista.length === 1 ? 'archivo' : 'archivos'}</span></summary>
+        ${g.lista.map(d => `<div class="up"><div class="up-i"><b>${esc(d.nombre)}</b><small>${esc((TIPOS_DOC.find(t => t[0] === tipoDoc(d)) || [0, 'Archivo'])[1])} · ${fmtFecha(d.created_at)}${d.tamano_bytes ? ' · ' + kb(d.tamano_bytes) : ''}</small></div><div class="up-f">${d.url ? `<button class="btn sec sm" type="button" data-arch="ver" data-doc="${esc(d.id)}">Abrir link</button>` : htmlArchivoCargado(d)}</div></div>`).join('')}</details>`).join('')
+    : '<div class="vacio">Todavía no subiste archivos. Cuando lo hagas, los vas a ver ordenados por empresa.</div>');
+  $('d-equipo').innerHTML = `<div class="pg-t"><b>Compartidos por Salario</b><span>${P.docsEquipo.length}</span></div>` + (P.docsEquipo.length
+    ? gruposDoc(P.docsEquipo, false)
+    : '<div class="vacio">Todavía no te compartimos documentos. Cuando haya algo para vos (guías, plantillas, material), lo vas a ver acá.</div>');
+  $('doc-count') && ($('doc-count').textContent = '');
+}
 function renderDocumentos() {
   if (!P.cliente || !$('d-equipo')) return;
+  if (esEstudio()) { renderDocumentosEstudio(); return; }
   const req = requeridosDoc();
   const cats = req.map(x => x.cat);
   const filas = req.map(x => {
@@ -84,16 +108,22 @@ function pintarTiposSubida() {
   $('s-ayuda').innerHTML = `<b>${t.nombre}</b>${t.ayuda}`;
   $('s-file').accept = t.accept;
 }
-function abrirSubida(tipo) {
+function abrirSubida(tipo, empId) {
+  const lista = esEstudio() ? P.empresas.filter(e => !e.es_principal) : P.empresas;
+  if (esEstudio() && !lista.length) { toast('Primero cargá tus empresas en la pestaña Empresas.'); irA('empresas'); return; }
   tipoSubida = TIPOS_SUBIDA[tipo] ? tipo : 'otro'; subirError(''); $('s-file').value = '';
-  $('s-emp-w').hidden = P.empresas.length < 2;
-  $('s-emp').innerHTML = P.empresas.map(e => `<option value="${esc(e.id)}" ${P.principal && e.id === P.principal.id ? 'selected' : ''}>${esc(e.nombre || e.razon_social || 'Empresa')}</option>`).join('');
+  $('s-emp-w').hidden = lista.length < 2;
+  const elegida = (lista.find(e => e.id === empId) || (esEstudio() ? lista[0] : (P.principal || lista[0])) || {}).id;
+  $('s-emp').innerHTML = lista.map(e => `<option value="${esc(e.id)}" ${e.id === elegida ? 'selected' : ''}>${esc(nombreEmp(e))}</option>`).join('');
   pintarTiposSubida();
   $('s-fondo').hidden = false;
 }
 function cerrarSubida() { $('s-fondo').hidden = true; }
 $('d-subir').addEventListener('click', () => abrirSubida());
-$('d-check').addEventListener('click', ev => { const b = ev.target.closest('[data-subir-tipo]'); if (b) abrirSubida(b.dataset.subirTipo); });
+$('d-check').addEventListener('click', ev => {
+  const b = ev.target.closest('[data-subir-tipo]'); if (b) abrirSubida(b.dataset.subirTipo);
+  const e = ev.target.closest('[data-subir-emp]'); if (e) abrirSubida('otro', e.dataset.subirEmp);
+});
 $('s-cancelar').addEventListener('click', cerrarSubida);
 $('s-fondo').addEventListener('mousedown', ev => { if (ev.target === $('s-fondo')) cerrarSubida(); });
 document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && !$('s-fondo').hidden) cerrarSubida(); });
@@ -111,7 +141,7 @@ $('s-subir').addEventListener('click', async () => {
     if (!permitidas && BLOQUEADAS.includes(ext)) { subirError(`“${f.name}”: ese tipo de archivo no se puede subir.`); return; }
     if (f.size > MAX_ARCHIVO) { subirError(`“${f.name}” pesa más de 50 MB. Comprimilo (por ejemplo con WinRAR) y volvé a subirlo.`); return; }
   }
-  const emp = P.empresas.find(e => e.id === $('s-emp').value) || P.principal;
+  const emp = P.empresas.find(e => e.id === $('s-emp').value) || (esEstudio() ? null : P.principal);
   if (!emp) { subirError('Primero completá los datos de tu empresa.'); return; }
   const { data: u } = await sb.auth.getUser();
   if (!u || !u.user) { subirError('Tu sesión venció. Volvé a ingresar.'); return; }

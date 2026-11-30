@@ -125,7 +125,8 @@ function getStatsCliente(nombre) {
   const pctRep       = estesMes.length > 0 ? Math.round((repetidasMes / estesMes.length) * 100) : null;
 
   // Horas consumidas este mes
-  const hsMes = estesMes.reduce((sum, c) => sum + (parseFloat(c.tiempo) || 0), 0);
+  // El tiempo se guarda como HORAS.MINUTOS (0.05 = 5 min): se suma en minutos y se pasa a horas decimales
+  const hsMes = estesMes.reduce((sum, c) => sum + hhmmAMinutos(c.tiempo || 0), 0) / 60;
 
   // Categoría más frecuente (histórico)
   const catCounts = {};
@@ -208,7 +209,7 @@ function renderClienteCard(c) {
   const { totalHistorico, pctRep, topCatLabel, hsMes } = getStatsCliente(c.nombre);
 
   // Texto de tiempo: "X hs este mes"
-  const fmtHs = h => h % 1 === 0 ? h + ' hs' : h.toFixed(1) + ' hs';
+  const fmtHs = h => fmtMinutos(Math.round(h * 60));
   const tiempoMesTexto = hsMes > 0 ? fmtHs(hsMes) : '—';
   const tiempoColor = hsMes >= 5 ? 'var(--red)' : hsMes >= 2 ? 'var(--amber)' : 'var(--text)';
 

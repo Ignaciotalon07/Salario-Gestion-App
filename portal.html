@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,300;9..144,400&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="portal/css/portal.css?v=20261130o" />
+  <link rel="stylesheet" href="portal/css/portal.css?v=20261130zzp" />
   <script>
     // Tema guardado (se aplica antes de dibujar para que no parpadee)
     try { if (localStorage.getItem('portal-tema') === 'oscuro') document.documentElement.setAttribute('data-theme', 'dark'); } catch (e) {}
@@ -52,9 +52,12 @@
 <div id="notis-fondo"></div>
 
 <div class="snav-sub" id="snav-sub"><div class="snav-sub-in">
-  <button class="snav-s on" type="button" data-itab="inicio" title="Inicio de la implementación"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8M5 9.5V21h14V9.5"/></svg><span>Inicio</span></button>
-  <button class="snav-s" type="button" data-itab="empresas" title="Empresas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21V7l8-4v18M21 21V11l-10-3M7 9h2M7 13h2M7 17h2M15 14h2M15 18h2"/></svg><span>Empresas</span></button>
-  <button class="snav-s" type="button" data-itab="docs" title="Documentos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg><span>Documentos</span></button>
+  <button class="snav-s s-imp on" type="button" data-itab="inicio" title="Inicio de la implementación"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8M5 9.5V21h14V9.5"/></svg><span>Inicio</span></button>
+  <button class="snav-s s-imp" type="button" data-itab="empresas" title="Empresas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21V7l8-4v18M21 21V11l-10-3M7 9h2M7 13h2M7 17h2M15 14h2M15 18h2"/></svg><span>Empresas</span></button>
+  <button class="snav-s s-imp" type="button" data-itab="docs" title="Documentos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg><span>Documentos</span></button>
+  <button class="snav-s s-sop on" type="button" data-stab="registros" title="Registros"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg><span>Registros</span></button>
+  <button class="snav-s s-sop" type="button" data-stab="metricas" title="Métricas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Métricas</span></button>
+  <button class="snav-s s-sop" type="button" data-stab="empresas" title="Empresas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21V7l8-4v18M21 21V11l-10-3M7 9h2M7 13h2M7 17h2M15 14h2M15 18h2"/></svg><span>Empresas</span></button>
 </div></div>
 
 
@@ -241,7 +244,7 @@
         <div class="rq-hero__t"><span class="chip c-or">Preparación completa</span><h1>Tu <em>implementación</em></h1><p>Completaste tu parte. Estamos preparando todo para arrancar.</p></div>
         <div class="rq-pills"><span><i class="rq-i">✓</i><b id="pre-ring-n">5/5</b>&nbsp;pasos listos</span></div>
       </div>
-      <div class="pi-aviso"><span class="pi-aviso__i">i</span><p>Tus tareas, con su avance y sus fechas, van a aparecer en esta pantalla apenas el equipo de Salario confirme el inicio de tu implementación.</p></div>
+      <div class="pi-aviso"><span class="pi-aviso__i">i</span><p>Tu implementación todavía no arrancó: estamos preparándola. Tus tareas, con su avance y sus fechas, van a aparecer en esta pantalla apenas el equipo de Salario confirme el inicio.</p></div>
       <div id="pre-track"></div>
       <div class="pi-cols">
         <div id="pre-centro"></div>
@@ -270,7 +273,7 @@
 
   <div class="itab-p" id="itp-empresas">
     <div class="pg-wrap">
-      <div class="pg-head"><div><span class="eye">Implementación</span><h1>Tus <em>empresas</em></h1><p>Elegí una empresa de la lista para ver y completar sus datos.</p></div>
+      <div class="pg-head"><div><span class="eye">Implementación</span><h1>Tus <em>empresas</em></h1><p>Las empresas que liquidás, sin contar la tuya (esa la ves en Mi perfil). Elegí una para ver y completar sus datos.</p></div>
         <button class="btn" type="button" data-emp="nueva">+ Agregar empresa</button></div>
       <div class="md" id="e-empresas"></div>
     </div>
@@ -315,15 +318,21 @@
 <!-- ───────────── AYUDA ───────────── -->
 <section class="view" id="v-consultas">
   <div class="wrap" style="margin-top:22px">
-    <span class="eye">Soporte</span><h1 class="pg-h1">Mis <em>registros</em></h1>
-    <p class="muted" style="margin-bottom:16px">Todo lo que nos consultaste por soporte, con su respuesta.</p>
-    <div class="cons-kpi" id="cons-kpi"></div>
-    <div class="cons-tools">
-      <input id="cons-q" type="search" placeholder="Buscar en tus consultas…" autocomplete="off" />
-      <select id="cons-cat"><option value="">Todas las categorías</option></select>
-      <select id="cons-res"><option value="">Todos los estados</option><option value="si">Resueltas</option><option value="parcial">Parcialmente</option><option value="no">Sin resolver</option></select>
+    <span class="eye">Soporte</span><h1 class="pg-h1" id="cons-h1">Mis <em>registros</em></h1>
+    <p class="muted" style="margin-bottom:16px" id="cons-sub">Todo lo que nos consultaste por soporte, con su respuesta.</p>
+    <div id="cons-sec-met">
+      <div class="cons-met" id="cons-met"></div>
     </div>
-    <div id="cons-lista"></div>
+    <div id="cons-sec-reg">
+      <div class="cons-kpi" id="cons-kpi"></div>
+      <div class="cons-tools">
+        <input id="cons-q" type="search" placeholder="Buscar en tus consultas…" autocomplete="off" />
+        <select id="cons-mes"><option value="">Todos los meses</option></select>
+        <select id="cons-cat"><option value="">Todas las categorías</option></select>
+      </div>
+      <div class="cons-cant" id="cons-cant"></div>
+      <div id="cons-lista"></div>
+    </div>
   </div>
 </section>
 <section class="view" id="v-config">
@@ -450,17 +459,17 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="compartido/config.js"></script>
 <script src="compartido/portal-listas.js?v=1"></script>
-<script src="portal/js/base.js?v=20261130g"></script>
+<script src="portal/js/base.js?v=20261130r"></script>
 <script src="portal/js/empresa-datos.js?v=20261129k"></script>
 <script src="portal/js/archivos.js?v=20261120q"></script>
 <script src="portal/js/preparacion.js?v=20261129a"></script>
-<script src="portal/js/implementacion.js?v=20261120q"></script>
+<script src="portal/js/implementacion.js?v=20261120w"></script>
 <script src="portal/js/relevamiento.js?v=20261126i"></script>
-<script src="portal/js/documentos.js?v=20261129m"></script>
-<script src="portal/js/reunion.js?v=20261129i"></script>
-<script src="portal/js/implementacion-pre.js?v=20261129b"></script>
-<script src="portal/js/mi-empresa.js?v=20261129p"></script>
-<script src="portal/js/consultas.js?v=20261120q"></script>
+<script src="portal/js/documentos.js?v=20261130f"></script>
+<script src="portal/js/reunion.js?v=20261130b"></script>
+<script src="portal/js/implementacion-pre.js?v=20261130e"></script>
+<script src="portal/js/mi-empresa.js?v=20261130zx"></script>
+<script src="portal/js/consultas.js?v=20261122e"></script>
 <script src="portal/js/arranque.js?v=20261120q"></script>
 </body>
 </html>

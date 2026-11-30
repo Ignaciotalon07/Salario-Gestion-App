@@ -273,8 +273,8 @@ function _portalNovTexto(items) {
   const archivos = de(['archivo_subido']);
   const q = s => '«' + _portalEsc(s) + '»';
   const partes = [];
-  if (etapas.length === 1) partes.push(`completó la etapa ${q(etapas[0].detalle)}`);
-  else if (etapas.length > 1) partes.push(`completó <strong>${etapas.length}</strong> etapas`);
+  if (etapas.length === 1) partes.push(`completó la tarea ${q(etapas[0].detalle)}`);
+  else if (etapas.length > 1) partes.push(`completó <strong>${etapas.length}</strong> tareas`);
   if (cargadas.length === 1) partes.push(`cargó la empresa ${q(cargadas[0].detalle)}`);
   else if (cargadas.length > 1) partes.push(`cargó <strong>${cargadas.length}</strong> empresas`);
   if (editadas.length === 1) partes.push(`actualizó la empresa ${q(editadas[0].detalle)}`);
@@ -286,6 +286,9 @@ function _portalNovTexto(items) {
   const aprob = de(['relevamiento_aprobado']);
   if (aprob.length) partes.push(`aprobó el relevamiento${aprob[0].detalle ? ' (' + _portalEsc(aprob[0].detalle) + ')' : ''}`);
   if (de(['reunion_solicitada']).length) partes.push('solicitó la reunión de inicio');
+  const conf = de(['tarea_confirmada']);
+  if (conf.length === 1) partes.push(`confirmó la tarea ${q(conf[0].detalle)} (falta tu confirmación)`);
+  else if (conf.length > 1) partes.push(`confirmó <strong>${conf.length}</strong> tareas (falta tu confirmación)`);
   const dudas = de(['duda_cliente']);
   if (dudas.length) partes.push(dudas.length === 1 ? `escribió en ${q(dudas[0].detalle)}` : `escribió <strong>${dudas.length}</strong> mensajes`);
   if (de(['tiempo_pedido']).length) partes.push('pidió más tiempo en una tarea');
@@ -353,16 +356,22 @@ async function portalNovedadesMarcarVistas(clienteId) {
 }
 
 // Botón "Ver" del aviso: abre el detalle del cliente en Implementación
-function portalIrACliente(clienteId) {
-  // Antes de marcarlas como vistas: ¿hay una tarea completada por el cliente? (la más reciente)
+async function portalIrACliente(clienteId) {
+  // Antes de marcarlas como vistas: ¿hay una tarea completada o una nota del cliente en una tarea? (lo más reciente)
   const g0 = (window._portalNovedades || []).find(x => x.clienteId === clienteId);
-  const it = g0 && g0.items.filter(i => i.tipo === 'etapa_completada' && i.ref_id).sort((p, q) => new Date(q.created_at) - new Date(p.created_at))[0];
-  const tareaCompletada = it ? it.ref_id : null;
+  const it = g0 && g0.items.filter(i => (i.tipo === 'etapa_completada' || i.tipo === 'tarea_confirmada' || i.tipo === 'duda_cliente') && i.ref_id)
+    .sort((p, q) => new Date(q.created_at) - new Date(p.created_at))[0];
+  let tareaCompletada = null;
+  if (it && (it.tipo === 'etapa_completada' || it.tipo === 'tarea_confirmada')) tareaCompletada = it.ref_id;
+  else if (it) {   // nota del cliente: ref_id es el hilo → su tarea
+    try { const { data } = await sb().from('portal_hilos').select('tarea_id').eq('id', it.ref_id).maybeSingle(); tareaCompletada = data && data.tarea_id; }
+    catch (e) { console.warn('No se pudo ubicar la tarea de la nota', e); }
+  }
   portalNovedadesMarcarVistas(clienteId);
   if (typeof goTo === 'function' && typeof _saludoNavBtn === 'function') goTo(_saludoNavBtn('implementacion'), 'implementacion');
   setTimeout(() => {
     if (typeof abrirClienteImpl === 'function') abrirClienteImpl(clienteId);
-    // Si el cliente completó una tarea: se abre ESA tarea (la más reciente)
+    // Se abre ESA tarea (la más reciente)
     const tarea = tareaCompletada;
     if (tarea && typeof implIrATarea === 'function' && implIrATarea(clienteId, tarea)) return;
     // Si no, se abre la pestaña Información del cliente

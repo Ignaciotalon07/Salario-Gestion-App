@@ -426,9 +426,10 @@ function _renderDetalleStats(cliente, consultasDelCliente) {
   const topCatLabel = topCat ? (CATS_LABELS[topCat[0]] || topCat[0]) : '—';
 
   // Horas consumidas
-  const fmtHs = h => h % 1 === 0 ? h + ' hs' : h.toFixed(1) + ' hs';
-  const hsMes   = esMes.reduce((s, c) => s + (parseFloat(c.tiempo) || 0), 0);
-  const hsTotal = consultasDelCliente.reduce((s, c) => s + (parseFloat(c.tiempo) || 0), 0);
+  // El tiempo se guarda como HORAS.MINUTOS (0.05 = 5 min): se suma en minutos y se pasa a horas decimales
+  const fmtHs = h => fmtMinutos(Math.round(h * 60));
+  const hsMes   = esMes.reduce((s, c) => s + hhmmAMinutos(c.tiempo || 0), 0) / 60;
+  const hsTotal = consultasDelCliente.reduce((s, c) => s + hhmmAMinutos(c.tiempo || 0), 0) / 60;
   const hsMesTexto   = hsMes   > 0 ? fmtHs(hsMes)   : '—';
   const hsTotalTexto = hsTotal > 0 ? fmtHs(hsTotal)  : '—';
   const hsMesColor   = hsMes >= 5 ? 'var(--red)' : hsMes >= 2 ? 'var(--amber)' : 'var(--text)';
