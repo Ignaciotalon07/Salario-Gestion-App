@@ -3919,3 +3919,40 @@ html.rd #modal-cliente .btn-secondary, html.rd #modal-cliente .btn-sm {
 html.rd #modal-cliente .btn-secondary:hover, html.rd #modal-cliente .btn-sm:hover { border-color: var(--rd-accent); }
 html.rd #modal-cliente .mh__body { display: flex; flex-direction: column; gap: 14px; padding: 22px 30px 6px; }
 html.rd #modal-cliente .form-row { gap: 14px; margin: 0; }
+/* Base de soluciones: el formulario (Editar / Nueva solución) siempre queda por encima del detalle */
+#kb-form-overlay { z-index: 10001; }
+
+/* ===== Form Nueva/Editar solución (KB): agua oscuro en todos los temas ===== */
+html.rd #kb-form-overlay { background: rgba(8,6,10,.38) !important; -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+html.rd #kb-form-overlay .kb-modal-sheet {
+  max-width: 640px; width: 94%; padding: 0 !important; color: #f6f1ec;
+  background: linear-gradient(155deg, rgba(255,255,255,.14) 0%, rgba(255,255,255,.03) 38%, rgba(255,255,255,.06) 100%), radial-gradient(90% 32% at 100% 0%, rgba(236,106,44,.2), transparent 65%), rgba(22,19,23,.68) !important;
+  border: .5px solid rgba(255,255,255,.3) !important; border-radius: 26px !important;
+  -webkit-backdrop-filter: blur(46px) saturate(1.9) brightness(.95); backdrop-filter: blur(46px) saturate(1.9) brightness(.95);
+  box-shadow: 0 26px 80px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.42), inset 0 -1px 0 rgba(255,255,255,.07) !important;
+  scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.25) transparent;
+}
+html.rd #kb-form-overlay .kb-modal-sheet > div:first-child { background: transparent !important; padding: 26px 30px 12px !important; }
+html.rd #kb-form-overlay #kb-form-modal-title { font-family: 'Fraunces', Georgia, serif; font-weight: 300 !important; font-size: calc(28px*var(--fs,1)) !important; letter-spacing: -.03em; color: #f6f1ec !important; }
+html.rd #kb-form-overlay #kb-form-modal-title + div { color: #9d928c !important; }
+html.rd #kb-form-overlay .kb-modal-sheet > div:first-child button { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-size: calc(14px*var(--fs,1)) !important; background: rgba(255,255,255,.1) !important; border: .5px solid rgba(255,255,255,.18) !important; color: #d9cfc8 !important; }
+html.rd #kb-form-overlay .kb-modal-sheet > div:first-child button:hover { background: var(--rd-accent) !important; color: #fff !important; }
+html.rd #kb-form-overlay .kb-modal-sheet > div:last-child { padding: 0 30px 28px !important; }
+html.rd #kb-form-overlay label.fl { font-size: calc(10.5px*var(--fs,1)); font-weight: 400; letter-spacing: .1em; text-transform: uppercase; color: #9d928c; margin-bottom: 7px; }
+html.rd #kb-form-overlay input[type=text], html.rd #kb-form-overlay select, html.rd #kb-form-overlay textarea {
+  width: 100%; box-sizing: border-box; color: #f6f1ec; color-scheme: dark; margin: 0;
+  background: linear-gradient(155deg, rgba(255,255,255,.12), rgba(255,255,255,.03)), rgba(0,0,0,.2); border: .5px solid rgba(255,255,255,.24); box-shadow: inset 0 1px 0 rgba(255,255,255,.08);
+}
+html.rd #kb-form-overlay input[type=text], html.rd #kb-form-overlay select { height: 42px; padding: 0 16px; border-radius: 99px; font-size: calc(14px*var(--fs,1)); }
+html.rd #kb-form-overlay textarea { border-radius: 18px; padding: 12px 16px; font-size: calc(14px*var(--fs,1)); }
+html.rd #kb-form-overlay select option { background: #2a2628; color: #f6f1ec; }
+html.rd #kb-form-overlay input::placeholder, html.rd #kb-form-overlay textarea::placeholder { color: #8d837d; }
+html.rd #kb-form-overlay input:focus, html.rd #kb-form-overlay select:focus, html.rd #kb-form-overlay textarea:focus { outline: none; border-color: rgba(236,106,44,.8); box-shadow: 0 0 0 3px rgba(236,106,44,.2); }
+html.rd #kb-form-overlay #kb-archivos-form .btn-secondary, html.rd #kb-form-overlay #kb-archivos-form .btn-sm, html.rd #kb-form-overlay #kb-archivos-form button {
+  height: 34px; padding: 0 16px; border-radius: 99px; font-size: calc(12.5px*var(--fs,1)); color: rgba(255,255,255,.88);
+  background: linear-gradient(155deg, rgba(255,255,255,.14), rgba(255,255,255,.03)), rgba(0,0,0,.2); border: .5px solid rgba(255,255,255,.26);
+}
+html.rd #kb-form-overlay .kb-modal-sheet > div:last-child > div:last-child { flex-direction: row-reverse; justify-content: flex-end; align-items: center; gap: 14px !important; margin-top: 8px !important; }
+html.rd #kb-form-overlay #kb-form-submit { height: 40px; padding: 0 26px; border-radius: 99px; font-weight: 500; border: 0; background: linear-gradient(180deg, #f07a3c, #e5702e); box-shadow: 0 4px 14px rgba(229,112,46,.4), inset 0 1px 0 rgba(255,255,255,.35); color: #fff; }
+html.rd #kb-form-overlay .kb-modal-sheet > div:last-child > div:last-child .btn-secondary { background: none !important; border: 0 !important; box-shadow: none !important; color: #bdb2ab; font-weight: 600; padding: 0; }
+html.rd #kb-form-overlay .kb-modal-sheet > div:last-child > div:last-child .btn-secondary:hover { color: #fff; }
