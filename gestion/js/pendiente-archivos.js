@@ -243,7 +243,7 @@ async function pendArchivosMostrarDeConsulta(consultaId, contId) {
     if (!lista.length) { cont.innerHTML = ''; return; }
     cont.innerHTML = `
       <div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--border)">
-        <div style="font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:.05em;margin-bottom:8px">📎 Archivos del pendiente (${lista.length})</div>
+        <div style="font-size:calc(11px*var(--fs,1));color:var(--text3);text-transform:uppercase;letter-spacing:.05em;margin-bottom:8px">📎 Archivos del pendiente (${lista.length})</div>
         <div class="pend-archivos">
           ${lista.map(a => `
             <div class="mtm-archivo">

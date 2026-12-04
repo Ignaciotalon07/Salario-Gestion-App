@@ -104,31 +104,29 @@ function renderKBList() {
   }
 
   const ahora = new Date();
+  const maxUsos = Math.max.apply(null, lista.map(s => s.usos || 0).concat([1]));
+  const DOT = { liquidacion: '#6ea0ff', errores: '#f87171', configuracion: '#ec6a2c', actualizaciones: '#4ade80', fuera: '#bdb2ab' };
   body.innerHTML = lista.map(s => {
-    const cat  = CATS[s.cat] || { label: s.cat, bg: '#eee', text: '#444' };
+    const cat  = CATS[s.cat] || { label: s.cat };
     const dias = s.updatedAt || s.createdAt
       ? Math.floor((ahora - new Date(s.updatedAt || s.createdAt)) / (1000 * 60 * 60 * 24))
       : 0;
     const vencida    = dias > 120;
     const porRevisar = dias > 60 && !vencida;
-    const rowStyle   = vencida    ? 'background:rgba(192,57,43,0.06)'
-                     : porRevisar ? 'background:rgba(180,83,9,0.05)'
-                     : '';
     const badge = vencida
-      ? `<span class="badge b-red" style="font-size:10px;margin-left:6px">Desactualizada</span>`
+      ? `<span class="kb-bd kb-bd--ds">Desactualizada</span>`
       : porRevisar
-      ? `<span class="badge b-amber" style="font-size:10px;margin-left:6px">Revisar</span>`
+      ? `<span class="kb-bd kb-bd--rv">Revisar</span>`
       : '';
-    return `<tr onclick="verKBDetalle('${s.id}')" style="cursor:pointer;${rowStyle}">
-      <td style="padding-left:20px;white-space:normal;line-height:1.4;font-weight:500">
-        ${escapeHtmlKB(s.titulo)}${badge}
-      </td>
-      <td><span class="badge" style="background:${cat.bg};color:${cat.text}">${cat.label}</span></td>
-      <td style="color:var(--text2);white-space:normal;font-size:12px">${escapeHtmlKB(s.sub)}</td>
-      <td style="font-weight:600">${s.usos}</td>
-      <td style="color:${vencida ? 'var(--red)' : porRevisar ? 'var(--amber)' : 'var(--text3)'}">${s.fecha}</td>
-      <td style="color:var(--text3)">${escapeHtmlKB(s.autor)}</td>
-      <td><button class="btn-sm" onclick="event.stopPropagation();verKBDetalle('${s.id}')">Ver</button></td>
+    const pct = Math.round(((s.usos || 0) / maxUsos) * 100);
+    return `<tr class="kb-fila" onclick="verKBDetalle('${s.id}')">
+      <td class="kb-p"><span class="kb-p__tx">${escapeHtmlKB(s.titulo)}</span>${badge}</td>
+      <td><span class="kb-ch"><i style="background:${DOT[s.cat] || '#bdb2ab'}"></i>${escapeHtmlKB(cat.label)}</span></td>
+      <td class="kb-m">${escapeHtmlKB(s.sub)}</td>
+      <td class="kb-u"><div class="kb-us"><b>${s.usos}</b><i><s style="width:${pct}%"></s></i></div></td>
+      <td class="kb-d${vencida || porRevisar ? ' kb-d--old' : ''}">${s.fecha}</td>
+      <td class="kb-m">${escapeHtmlKB(s.autor)}</td>
+      <td class="kb-a"><button class="kb-vb" onclick="event.stopPropagation();verKBDetalle('${s.id}')">Ver</button></td>
     </tr>`;
   }).join('');
 
@@ -157,6 +155,8 @@ function actualizarMetricasKB() {
   if (cards[1]) {
     const top = soluciones.slice().sort((a, b) => b.usos - a.usos)[0];
     cards[1].textContent = top ? top.titulo : '—';
+    const sub = document.getElementById('kb-m-top-sub');
+    if (sub) sub.textContent = top ? top.usos + (top.usos === 1 ? ' uso' : ' usos') : '';
   }
 
   // Para revisar: soluciones con más de 60 días sin actualizar y al menos 1 uso
@@ -216,15 +216,15 @@ function verKBDetalle(id) {
     <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:14px">
       <div>
         <span class="badge" style="background:${cat.bg};color:${cat.text};margin-bottom:6px;display:inline-block">${cat.label} &middot; ${escapeHtmlKB(s.sub)}</span>
-        <div style="font-size:15px;font-weight:600;line-height:1.4;color:var(--accent-text)">${escapeHtmlKB(s.titulo)}</div>
-        <div style="font-size:11px;color:var(--text3);margin-top:4px">Por ${escapeHtmlKB(s.autor)} &middot; Actualizado ${s.fecha} &middot; Usado ${s.usos} ${s.usos === 1 ? 'vez' : 'veces'} &middot; ${escapeHtmlKB(s.aplica)}</div>
-        ${primerCliente ? `<div style="font-size:11px;color:var(--text3);margin-top:3px">Solución aplicada a: <strong style="color:var(--text2)">${escapeHtmlKB(primerCliente)}</strong></div>` : ''}
+        <div style="font-size:calc(15px*var(--fs,1));font-weight:600;line-height:1.4;color:var(--accent-text)">${escapeHtmlKB(s.titulo)}</div>
+        <div style="font-size:calc(11px*var(--fs,1));color:var(--text3);margin-top:4px">Por ${escapeHtmlKB(s.autor)} &middot; Actualizado ${s.fecha} &middot; Usado ${s.usos} ${s.usos === 1 ? 'vez' : 'veces'} &middot; ${escapeHtmlKB(s.aplica)}</div>
+        ${primerCliente ? `<div style="font-size:calc(11px*var(--fs,1));color:var(--text3);margin-top:3px">Solución aplicada a: <strong style="color:var(--text2)">${escapeHtmlKB(primerCliente)}</strong></div>` : ''}
         <div id="kb-detail-votos" style="margin-top:10px">${_renderKbVotosHTML(s.id)}</div>
       </div>
-      <button onclick="cerrarKB()" style="background:none;border:none;font-size:22px;line-height:1;color:var(--text3);cursor:pointer;padding:2px 4px;border-radius:6px;" onmouseover="this.style.color='var(--text)'" onmouseout="this.style.color='var(--text3)'">✕</button>
+      <button onclick="cerrarKB()" style="background:none;border:none;font-size:calc(22px*var(--fs,1));line-height:1;color:var(--text3);cursor:pointer;padding:2px 4px;border-radius:6px;" onmouseover="this.style.color='var(--text)'" onmouseout="this.style.color='var(--text3)'">✕</button>
     </div>
     <div style="margin-bottom:14px">
-      <div style="font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px">Pasos</div>
+      <div style="font-size:calc(11px*var(--fs,1));color:var(--text3);text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px">Pasos</div>
       <ol class="step-list">${s.pasos.map((p, i) => `<li><div class="step-num">${i + 1}</div><div>${escapeHtmlKB(p)}</div></li>`).join('')}</ol>
     </div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
@@ -235,6 +235,8 @@ function verKBDetalle(id) {
     </div>
     <div id="kb-detail-archivos" style="margin-top:14px">${_renderKbArchivosDetalle(s.id)}</div>`;
   if (overlay) {
+    // Se cuelga del body: dentro de la página (con filtros/animación) el fixed se descolocaba y el modal quedaba fuera de pantalla
+    if (overlay.parentElement !== document.body) document.body.appendChild(overlay);
     overlay.classList.add('kb-modal--open');
     document.body.style.overflow = 'hidden';
   }
@@ -681,7 +683,7 @@ function _renderKbArchivosForm(solucionId) {
     <div style="display:flex;flex-direction:column;gap:6px;margin-bottom:8px">
       ${listaHTML}${stagedHTML}
       ${archivos.length === 0 && _kbArchivosStaged.length === 0
-        ? '<div style="font-size:12px;color:var(--text3)">Sin archivos adjuntos.</div>' : ''}
+        ? '<div style="font-size:calc(12px*var(--fs,1));color:var(--text3)">Sin archivos adjuntos.</div>' : ''}
     </div>
     <button type="button" class="btn-sm" onclick="_abrirSelectorArchivoKB()">+ Adjuntar archivo</button>`;
 }
@@ -705,7 +707,7 @@ function _renderKbArchivosDetalle(solucionId) {
 
   return `
     <div style="border-top:1px solid var(--border);padding-top:12px">
-      <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--text3);margin-bottom:8px">
+      <div style="font-size:calc(11px*var(--fs,1));font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--text3);margin-bottom:8px">
         📎 Archivos (${archivos.length})
       </div>
       <div style="display:flex;flex-direction:column;gap:6px">${listaHTML}</div>

@@ -605,41 +605,97 @@ function _renderAlertas(alertas) {
   const ORDEN = { red: 0, violet: 0.5, amber: 1, blue: 2, green: 3 };
   alertas.sort((a, b) => ((b.prio ? 1 : 0) - (a.prio ? 1 : 0)) || ((ORDEN[a.tipo] ?? 9) - (ORDEN[b.tipo] ?? 9)));
 
-  cont.innerHTML = alertas.map(a => {
-    // Alerta agrupada: botón para desplegar el listado de clientes
-    if (a.lista) {
-      const abierta = !!(window._alListasAbiertas && window._alListasAbiertas[a.listaKey]);
-      return `
-      <div class="alert alert-${a.tipo}" style="flex-direction:column;align-items:stretch">
-        <div style="display:flex;align-items:center;gap:12px">
-          <div style="flex:1">
-            <strong>${_alEscHtml(a.titulo)}</strong>&nbsp;${_alEscHtml(a.texto)}
-          </div>
-          <div class="alert__der"><button class="btn-sm" onclick="alToggleLista('${a.listaKey}')">${abierta ? 'Ocultar listado ▴' : 'Ver listado ▾'}</button></div>
-        </div>
-        ${abierta ? `<div class="alert__lista">${a.lista.map(it => `
-          <div class="alert__lista-fila">
-            <span class="alert__lista-n">${_alEscHtml(it.nombre)}</span>
-            <span class="alert__lista-d">${_alEscHtml(it.detalle)}</span>
-            ${it.onClick ? `<button class="btn-sm" onclick="${_alEscHtml(it.onClick)}">Ver cliente</button>` : ''}
-          </div>`).join('')}</div>` : ''}
-      </div>`;
-    }
-    const boton = a.accion && a.onClick
-      ? `<button class="btn-sm" onclick="${_alEscHtml(a.onClick)}">${_alEscHtml(a.accion)}</button>`
-      : '';
+  // ── Rediseño: severidad (u / a / m / i), categoría e ícono de cada alerta ──
+  const SEV = {
+    u: { n: 'Urgentes',     c1: '#ff7b6b', c2: '#e5483b', dot: '#f87171' },
+    a: { n: 'Atención',     c1: '#f59a4a', c2: '#e5702e', dot: '#ec6a2c' },
+    m: { n: 'Para revisar', c1: '#efc65c', c2: '#d4a02e', dot: '#e4b54f' },
+    i: { n: 'Información',  c1: '#6aa8ff', c2: '#3f7be0', dot: '#6ea0ff' },
+  };
+  const ICO = {
+    down: '<path d="m3 7 6 6 4-4 8 8"/><path d="M21 10v7h-7"/>',
+    clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+    rocket: '<path d="M4 13a8 8 0 0 1 7 7 6 6 0 0 0 3-5 9 9 0 0 0 6-8 3 3 0 0 0-3-3 9 9 0 0 0-8 6 6 6 0 0 0-5 3"/><path d="M7 14a6 6 0 0 0-3 6 6 6 0 0 0 6-3"/><path d="M15 9h.01"/>',
+    refresh: '<path d="M20 11a8 8 0 0 0-14.9-3M4 5v3h3"/><path d="M4 13a8 8 0 0 0 14.9 3M20 19v-3h-3"/>',
+    bars: '<path d="M3 12h4v8H3zM10 4h4v16h-4zM17 9h4v11h-4z"/>',
+    moon: '<path d="M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9z"/>',
+    hourglass: '<path d="M6 4h12M6 20h12M7 4c0 4 5 5 5 8s-5 4-5 8M17 4c0 4-5 5-5 8s5 4 5 8"/>',
+    user: '<circle cx="12" cy="8" r="4"/><path d="M6 21v-2a4 4 0 0 1 4-4h2M19 16v3M19 22v.01"/>',
+    check: '<circle cx="12" cy="12" r="9"/><path d="m9 12 2 2 4-4"/>',
+    bulb: '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.7.7 1 1.5 1 2.5h6c0-1 .3-1.8 1-2.5A6 6 0 0 0 12 3z"/>',
+    bell: '<path d="M10 5a2 2 0 1 1 4 0 7 7 0 0 1 4 6v3a4 4 0 0 0 2 3H4a4 4 0 0 0 2-3v-3a7 7 0 0 1 4-6M9 17v1a3 3 0 0 0 6 0v-1"/>',
+  };
+  const limpiarTitulo = (t) => String(t || '').replace(/^[^\p{L}\p{N}"'¡¿(]+/u, '').replace(/[:\s]+$/, '');
+  const clasificar = (a) => {
+    const t = limpiarTitulo(a.titulo), tl = t.toLowerCase(), todo = (t + ' ' + (a.texto || '') + ' ' + (a.accion || '') + ' ' + (a.onClick || '')).toLowerCase();
+    let sev = a.tipo === 'red' || a.tipo === 'violet' ? 'u' : a.tipo === 'amber' ? 'a' : 'i';
+    if (sev === 'a' && /sin actividad|capacidad|sin avances|preparaci/.test(tl)) sev = 'm';
+    let ap = 'General', ic = 'bell';
+    if (/pendiente/.test(tl)) { ap = 'Pendientes'; ic = 'clock'; }
+    else if (/salario/.test(tl)) { ap = 'Salario'; ic = 'refresh'; }
+    else if (/preparaci|sin avances/.test(tl)) { ap = 'Preparación'; ic = 'user'; }
+    else if (/soluci/.test(tl)) { ap = 'Soluciones'; ic = 'bulb'; }
+    else if (/implementaci|tarea|fase|capacidad|go-live|impl\./.test(tl) || /disponibilidad|implementacion/.test(todo)) { ap = 'Implementación'; ic = /capacidad/.test(tl) ? 'hourglass' : (/fase|avanz|complet|finaliz|go-live/.test(todo) && sev === 'i' ? 'check' : 'rocket'); }
+    else if (/score|adopci|actividad|repetici|cliente/.test(tl) || /goclientedetail|clientes/.test(todo)) { ap = 'Clientes'; ic = /score/.test(tl) ? 'down' : /adopci/.test(tl) ? 'bars' : /actividad/.test(tl) ? 'moon' : 'refresh'; }
+    return { sev, ap, ic, titulo: t };
+  };
+  const items = alertas.map(a => Object.assign({ a }, clasificar(a)));
+  const cnt = { t: items.length, u: 0, a: 0, m: 0, i: 0 };
+  items.forEach(x => cnt[x.sev]++);
+  const f = window._alFiltro || 't';
+
+  const segHost = document.getElementById('alertas-seg');
+  if (segHost) {
+    const L = [['t', 'Todas', null], ['u', 'Urgentes', '#f87171'], ['a', 'Atención', '#ec6a2c'], ['m', 'Revisar', '#e4b54f'], ['i', 'Info', '#6ea0ff']];
+    const _html = L.map(l => `<button class="${f === l[0] ? 'on' : ''}" onclick="alFiltrar('${l[0]}')">${l[2] ? `<i style="background:${l[2]}"></i>` : ''}${l[1]} <em>${cnt[l[0]]}</em></button>`).join('');
+    if (segHost.children.length === L.length) {
+      // actualizar en el lugar para que la transición del botón activo se vea
+      L.forEach((l, k) => { const b = segHost.children[k]; b.classList.toggle('on', f === l[0]); const em = b.querySelector('em'); if (em) em.textContent = cnt[l[0]]; });
+    } else segHost.innerHTML = _html;
+  }
+
+  const svg = (k) => `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO[k] || ICO.bell}</svg>`;
+  const tarjeta = (x) => {
+    const a = x.a, v = SEV[x.sev];
+    const esLista = !!a.lista;
+    const abierta = esLista && !!(window._alListasAbiertas && window._alListasAbiertas[a.listaKey]);
+    const principal = a.accion && /resuelto/i.test(a.accion);
+    const botones = esLista
+      ? `<button class="al-pb" onclick="alToggleLista('${a.listaKey}')">${abierta ? 'Ocultar listado' : 'Ver listado'}</button>`
+      : (a.accion && a.onClick ? `<button class="al-pb${principal ? ' al-pb--p' : ''}" onclick="${_alEscHtml(a.onClick)}">${_alEscHtml(a.accion)}</button>` : '');
+    const lista = abierta ? `<div class="alert__lista">${a.lista.map(it => `
+        <div class="alert__lista-fila">
+          <span class="alert__lista-n">${_alEscHtml(it.nombre)}</span>
+          <span class="alert__lista-d">${_alEscHtml(it.detalle)}</span>
+          ${it.onClick ? `<button class="al-pb" onclick="${_alEscHtml(it.onClick)}">Ver cliente</button>` : ''}
+        </div>`).join('')}</div>` : '';
     return `
-      <div class="alert alert-${a.tipo}${a.prio ? ' alert--parpadeo' : ''}">
-        <div style="flex:1">
-          <strong>${_alEscHtml(a.titulo)}</strong>&nbsp;${_alEscHtml(a.texto)}
+      <div class="al-nt${a.prio ? ' al-nt--prio' : ''}">
+        <span class="al-ic" style="--c1:${v.c1};--c2:${v.c2}">${svg(x.ic)}</span>
+        <div class="al-nb">
+          <div class="al-nh"><span class="al-ap">${_alEscHtml(x.ap)}</span>${a.hace ? `<span class="al-tm"><svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Generada ${_alHace(a.hace)}</span>` : ''}</div>
+          <h4>${_alEscHtml(x.titulo)}</h4>
+          ${a.texto ? `<p>${_alEscHtml(a.texto)}</p>` : ''}
+          ${lista}
+          ${botones ? `<div class="al-ac">${botones}</div>` : ''}
         </div>
-        ${(a.hace || boton) ? `<div class="alert__der">
-          ${a.hace ? `<span class="alert__hace">🕒 Generada ${_alHace(a.hace)}</span>` : ''}
-          ${boton}
-        </div>` : ''}
       </div>`;
-  }).join('');
+  };
+
+  const visibles = items.filter(x => f === 't' || x.sev === f);
+  if (!visibles.length) { cont.innerHTML = '<div class="al-em">Todo en orden. No hay alertas en esta categoría.</div>'; return; }
+  let h = '';
+  ['u', 'a', 'm', 'i'].forEach(k => {
+    const G = visibles.filter(x => x.sev === k);
+    if (!G.length) return;
+    if (f === 't') h += `<div class="al-gh" style="--c:${SEV[k].dot}"><i></i>${SEV[k].n}</div>`;
+    h += G.map(tarjeta).join('');
+  });
+  cont.innerHTML = `<div class="al-nl${window._alAnim ? ' al-nl--anim' : ''}">${h}</div>`;
+  window._alAnim = false;
 }
+
+function alFiltrar(f) { window._alAnim = true; window._alFiltro = f; document.querySelectorAll('#alertas-seg button').forEach(b => b.classList.toggle('on', (b.getAttribute('onclick') || '').includes("'" + f + "'"))); if (typeof refreshAlertas === 'function') refreshAlertas(); }
 
 // ────────── Top 5 soluciones + soluciones para revisar ──────────
 
@@ -659,7 +715,7 @@ function _renderTopSoluciones(allSoluciones) {
     .slice(0, 5);
 
   if (top5.length === 0) {
-    cont.innerHTML = `<div style="text-align:center;color:var(--text3);padding:24px;font-size:13px">Sin soluciones cargadas todavía.</div>`;
+    cont.innerHTML = `<div style="text-align:center;color:var(--text3);padding:24px;font-size:calc(13px*var(--fs,1))">Sin soluciones cargadas todavía.</div>`;
     return;
   }
 
@@ -672,12 +728,12 @@ function _renderTopSoluciones(allSoluciones) {
     return `
       <div style="padding:12px 20px;${i < top5.length - 1 ? 'border-bottom:1px solid var(--border)' : ''}">
         <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px">
-          <span style="font-size:16px;flex-shrink:0">${medal}</span>
+          <span style="font-size:calc(16px*var(--fs,1));flex-shrink:0">${medal}</span>
           <div style="flex:1;min-width:0">
-            <div style="font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"
+            <div style="font-size:calc(13px*var(--fs,1));font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"
                  title="${_alEscHtml(s.titulo)}">${_alEscHtml(s.titulo)}</div>
-            <div style="font-size:11px;color:var(--text3);margin-top:2px;display:flex;gap:6px;align-items:center">
-              <span class="badge" style="background:${cat.bg};color:${cat.text};font-size:10px">${cat.label}</span>
+            <div style="font-size:calc(11px*var(--fs,1));color:var(--text3);margin-top:2px;display:flex;gap:6px;align-items:center">
+              <span class="badge" style="background:${cat.bg};color:${cat.text};font-size:calc(10px*var(--fs,1))">${cat.label}</span>
               <span>${s.usos} uso${s.usos !== 1 ? 's' : ''}</span>
               <span>· ${_alEscHtml(s.autor || '—')}</span>
             </div>
@@ -712,7 +768,7 @@ function _renderRevisarSoluciones(allSoluciones) {
 
   if (paraRevisar.length === 0) {
     cont.innerHTML = `
-      <div style="text-align:center;color:var(--text3);padding:24px;font-size:13px">
+      <div style="text-align:center;color:var(--text3);padding:24px;font-size:calc(13px*var(--fs,1))">
         Todo en orden — ninguna solución tiene más de 60 días sin actualizar.
       </div>`;
     return;
@@ -729,10 +785,10 @@ function _renderRevisarSoluciones(allSoluciones) {
       <div style="padding:12px 20px;${i < paraRevisar.length - 1 ? 'border-bottom:1px solid var(--border)' : ''}">
         <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px">
           <div style="flex:1;min-width:0">
-            <div style="font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"
+            <div style="font-size:calc(13px*var(--fs,1));font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"
                  title="${_alEscHtml(s.titulo)}">${_alEscHtml(s.titulo)}</div>
-            <div style="font-size:11px;color:var(--text3);margin-top:3px;display:flex;gap:6px;align-items:center">
-              <span class="badge" style="background:${cat.bg};color:${cat.text};font-size:10px">${cat.label}</span>
+            <div style="font-size:calc(11px*var(--fs,1));color:var(--text3);margin-top:3px;display:flex;gap:6px;align-items:center">
+              <span class="badge" style="background:${cat.bg};color:${cat.text};font-size:calc(10px*var(--fs,1))">${cat.label}</span>
               <span>Actualizada ${tiempoTexto} · ${_alEscHtml(s.autor || '—')}</span>
             </div>
           </div>

@@ -19,7 +19,16 @@ function sb() {
 
 // ────────── Auth ──────────
 
+// Guarda qué acceso eligió la persona en el login (Equipo / Clientes) para validarlo al entrar (auth.js)
+function _recordarModoLogin() {
+  try {
+    const ov = document.getElementById('login-overlay');
+    sessionStorage.setItem('login-modo', (ov && ov.dataset.mode) || 'equipo');
+  } catch (e) { /* sin almacenamiento */ }
+}
+
 async function signInWithGoogle() {
+  _recordarModoLogin();
   const { error } = await sb().auth.signInWithOAuth({
     provider: 'google',
     options: { redirectTo: window.location.origin + window.location.pathname }
@@ -42,6 +51,7 @@ async function signInWithEmail() {
     return;
   }
 
+  _recordarModoLogin();
   const { error } = await sb().auth.signInWithPassword({ email, password });
   if (error) {
     console.error('Email sign in error', error);

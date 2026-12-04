@@ -222,9 +222,11 @@ $('notis-leer').addEventListener('click', async () => {
 async function cargarTodo(silencioso) {
   const [emp, dc, dce, prep, usr, pasos, et, av, rp, rr, ra, reu, nt, cons, hil, msj, mid, his] = await Promise.all([
     sb.from('cliente_empresas').select('*').order('created_at'),
-    sb.from('cliente_documentos').select('id, nombre, categoria, storage_path, empresa_id, empresa, origen, created_at, tamano_bytes')
-      .eq('origen', 'cliente').not('empresa_id', 'is', null).order('created_at'),
-    sb.from('cliente_documentos').select('id, nombre, categoria, storage_path, url, created_at, tamano_bytes').eq('origen', 'equipo').order('created_at'),
+    // Implementación: solo archivos vinculados a una empresa del cliente. Soporte: todo lo que envió (las empresas vienen de Salario, no tienen id)
+    (tieneImpl()
+      ? sb.from('cliente_documentos').select('id, nombre, categoria, storage_path, empresa_id, empresa, origen, created_at, tamano_bytes').eq('origen', 'cliente').not('empresa_id', 'is', null).order('created_at')
+      : sb.from('cliente_documentos').select('id, nombre, categoria, storage_path, empresa_id, empresa, origen, created_at, tamano_bytes').eq('origen', 'cliente').order('created_at')),
+    sb.from('cliente_documentos').select('id, nombre, categoria, storage_path, url, empresa, created_at, tamano_bytes').eq('origen', 'equipo').order('created_at'),
     sb.from('portal_prep').select('*').maybeSingle(),
     sb.from('portal_usuarios_salario').select('*').order('orden'),
     sb.from('portal_prep_estado').select('*').order('paso'),

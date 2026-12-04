@@ -97,7 +97,7 @@ function inicioFechasAbrir(cid) {
   }
   // Fecha local (no UTC) para que de noche no cuente como mañana
   const d0 = new Date(), hoy = d0.getFullYear() + '-' + String(d0.getMonth() + 1).padStart(2, '0') + '-' + String(d0.getDate()).padStart(2, '0');
-  m.innerHTML = `<div class="kb-modal acp"><div class="acp__head"><div><div class="acp__t">🚀 Iniciar implementación</div><div class="acp__s">${_acEsc(c.nombre)}</div></div><button class="kb-modal-close" onclick="inicioFechasCerrar()" style="font-size:18px">✕</button></div>
+  m.innerHTML = `<div class="kb-modal acp"><div class="acp__head"><div><div class="acp__t">🚀 Iniciar implementación</div><div class="acp__s">${_acEsc(c.nombre)}</div></div><button class="kb-modal-close" onclick="inicioFechasCerrar()" style="font-size:calc(18px*var(--fs,1))">✕</button></div>
     <div class="acp__body">
       ${faltan ? `<div class="acp__err" style="margin-bottom:10px"><b>Atención: al cliente ${faltan === 1 ? 'le falta 1 paso' : 'le faltan ' + faltan + ' pasos'} de la preparación:</b>
         <ul style="margin:6px 0 0 18px;padding:0">${pendientes.map(x => `<li>${_acEsc(x.nom)}</li>`).join('')}</ul></div>` : ''}

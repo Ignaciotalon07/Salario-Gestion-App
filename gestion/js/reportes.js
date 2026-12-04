@@ -171,6 +171,7 @@ function generarReporte() {
   if (elEmpty)     elEmpty.style.display     = 'none';
   if (elResultado) elResultado.style.display = 'block';
 
+  _repTablaLimit = REP_TABLA_PAGINA;
   _renderRepMetrics(filtradas, rango, clienteFiltro);
   _renderRepCharts(filtradas);
   _renderRepTabla(filtradas);
@@ -229,7 +230,7 @@ function _renderRepMetrics(filtradas, rango, clienteFiltro) {
   cont.innerHTML = cards.map(c => `
     <div class="metric-card${c.size ? ' metric-card--' + c.size : ''}">
       <div class="metric-label">${escapeHtmlPanel(c.label)}</div>
-      <div class="metric-value" style="font-size:19px;line-height:1.25">${escapeHtmlPanel(String(c.value))}</div>
+      <div class="metric-value${/^[\d\s.,%hmin—]+$/i.test(String(c.value)) ? '' : ' metric-value--txt'}">${escapeHtmlPanel(String(c.value))}</div>
       <div class="metric-sub">${escapeHtmlPanel(c.sub || '')}</div>
     </div>`).join('');
 }
@@ -247,39 +248,39 @@ function _renderRepCharts(filtradas) {
 
   const COLORES_CATEGORIAS = ['#2d2d8e', '#c0392b', '#2d6a2d', '#b45309', '#1a5fa5', '#7c3aed', '#0d9488', '#be185d', '#5f5e5a', '#65a30d'];
 
-  const ctxCat = document.getElementById('rep-chart-categorias');
-  if (ctxCat) {
-    if (!_repChartCategorias) {
-      _repChartCategorias = new Chart(ctxCat, {
-        type: 'doughnut',
-        data: { labels: [], datasets: [{ data: [], backgroundColor: [], borderColor: 'var(--surface,#1a1a1a)', borderWidth: 2 }] },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          cutout: '58%',
-          plugins: {
-            legend: {
-              display: true,
-              position: 'bottom',
-              labels: { color: '#9e9e99', font: { size: 11 }, boxWidth: 12, padding: 10 }
-            },
-            tooltip: {
-              callbacks: {
-                label: (ctx) => {
-                  const total = ctx.dataset.data.reduce((a, b) => a + b, 0);
-                  const pct = total > 0 ? Math.round((ctx.parsed / total) * 100) : 0;
-                  return ` ${ctx.label}: ${ctx.parsed} (${pct}%)`;
-                }
-              }
-            }
-          }
-        }
-      });
+  // Dona monocromática (naranja → marrón) que rota sola cada 3 s; se pausa con el mouse
+  const host = document.getElementById('rep-donut');
+  if (host) {
+    clearInterval(host._repT);
+    const total = catSorted.reduce((a, e) => a + e[1], 0);
+    const TONOS = ['#ec6a2c', '#e07a3e', '#c9743f', '#a8643c', '#8c5a40', '#76574a', '#66554f', '#5a4f4a', '#504945', '#47423f'];
+    const datos = catSorted.map((e, i) => ({ n: e[0], v: e[1], p: Math.round(e[1] / total * 100), c: TONOS[Math.min(i, TONOS.length - 1)] }));
+    const r = 36, C = 2 * Math.PI * r;
+    let off = 0, svg = `<circle cx="50" cy="50" r="${r}" fill="none" class="rep-dn__bg" stroke-width="11"/>`;
+    datos.forEach((d, i) => {
+      const len = C * d.v / total, seg = Math.max(len - 2.5, 0.8);
+      svg += `<circle class="sg" data-i="${i}" cx="50" cy="50" r="${r}" fill="none" style="stroke:${d.c}" stroke-width="11" stroke-dasharray="${seg} ${C - seg}" stroke-dashoffset="${-off}" transform="rotate(-90 50 50)"/>`;
+      off += len;
+    });
+    svg += `<text class="rep-dn__pc" x="50" y="50" text-anchor="middle" font-size="17"></text><text class="rep-dn__ct" x="50" y="61" text-anchor="middle" font-size="5.5"></text>`;
+    host.innerHTML = `<svg viewBox="0 0 100 100">${svg}</svg><div class="rep-dl">${datos.map((d, i) => `<div data-i="${i}"><i style="background:${d.c}"></i><span>${escapeHtmlPanel(d.n)}</span><small>${d.v} · ${d.p}%</small></div>`).join('')}</div>`;
+    const sgs = host.querySelectorAll('circle.sg'), rows = host.querySelectorAll('.rep-dl > div');
+    const pc = host.querySelector('.rep-dn__pc'), ct = host.querySelector('.rep-dn__ct');
+    let cur = 0, pausa = false;
+    const sel = (i) => {
+      cur = i;
+      sgs.forEach((c, k) => { c.setAttribute('stroke-width', k === i ? '14' : '10'); c.style.opacity = k === i ? '1' : '.4'; });
+      rows.forEach((e, k) => e.classList.toggle('on', k === i));
+      pc.textContent = datos[i].p + '%'; pc.style.fill = datos[i].c === '#ec6a2c' ? '#ec6a2c' : '#f4a070';
+      ct.textContent = datos[i].v + (datos[i].v === 1 ? ' consulta' : ' consultas');
+    };
+    if (datos.length) {
+      sel(0);
+      sgs.forEach(c => { c.onclick = () => sel(+c.dataset.i); });
+      rows.forEach(e => { e.onclick = () => sel(+e.dataset.i); });
+      host.onmouseenter = () => { pausa = true; }; host.onmouseleave = () => { pausa = false; };
+      host._repT = setInterval(() => { if (!host.isConnected) return clearInterval(host._repT); if (!pausa && !document.hidden) sel((cur + 1) % datos.length); }, 3000);
     }
-    _repChartCategorias.data.labels                     = catSorted.map(e => e[0]);
-    _repChartCategorias.data.datasets[0].data            = catSorted.map(e => e[1]);
-    _repChartCategorias.data.datasets[0].backgroundColor = catSorted.map((_, i) => COLORES_CATEGORIAS[i % COLORES_CATEGORIAS.length]);
-    _repChartCategorias.update();
   }
 
   // Por asesor
@@ -290,47 +291,80 @@ function _renderRepCharts(filtradas) {
 
   const ctxAs = document.getElementById('rep-chart-asesores');
   if (ctxAs) {
+    const _oscuro = () => document.documentElement.getAttribute('data-theme') === 'dark';
+    const _txt = () => _oscuro() ? '#8d837d' : 'rgba(35,30,34,.55)';
     if (!_repChartAsesores) {
+      const _vals = {
+        id: 'repVals',
+        afterDatasetsDraw(ch) {
+          const { ctx } = ch, m = ch.getDatasetMeta(0), d = ch.data.datasets[0].data;
+          ctx.save(); ctx.font = '600 12px sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = _oscuro() ? '#f6f1ec' : '#231e22';
+          m.data.forEach((b, i) => { if (d[i] > 0) ctx.fillText(d[i], b.x, b.y - 8); });
+          ctx.restore();
+        },
+      };
       _repChartAsesores = new Chart(ctxAs, {
         type: 'bar',
-        data: { labels: [], datasets: [{ data: [], backgroundColor: [], borderRadius: 6, borderSkipped: false }] },
+        plugins: [_vals],
+        data: { labels: [], datasets: [{ data: [], borderRadius: { topLeft: 10, topRight: 10 }, borderSkipped: 'bottom', maxBarThickness: 84,
+          backgroundColor: (c) => {
+            const a = c.chart.chartArea; if (!a) return '#ec6a2c';
+            const d = c.chart.data.datasets[0].data, lider = d[c.dataIndex] === Math.max.apply(null, d);
+            const g = c.chart.ctx.createLinearGradient(0, a.top, 0, a.bottom);
+            if (lider) { g.addColorStop(0, '#ec6a2c'); g.addColorStop(1, 'rgba(236,106,44,.35)'); }
+            else if (_oscuro()) { g.addColorStop(0, 'rgba(246,241,236,.55)'); g.addColorStop(1, 'rgba(246,241,236,.18)'); }
+            else { g.addColorStop(0, 'rgba(35,30,34,.5)'); g.addColorStop(1, 'rgba(35,30,34,.12)'); }
+            return g;
+          } }] },
         options: {
           responsive: true,
           maintainAspectRatio: false,
-          plugins: { legend: { display: false } },
+          layout: { padding: { top: 22 } },
+          plugins: { legend: { display: false }, tooltip: { backgroundColor: 'rgba(22,19,23,.92)', borderColor: 'rgba(255,255,255,.2)', borderWidth: .5, padding: 10, cornerRadius: 10, displayColors: false } },
           scales: {
-            y: { beginAtZero: true, grid: { color: 'rgba(0,0,0,0.05)' }, ticks: { color: '#9e9e99', font: { size: 11 }, stepSize: 1, precision: 0 } },
-            x: { grid: { display: false }, ticks: { color: '#9e9e99', font: { size: 11 } } }
+            y: { beginAtZero: true, grace: '8%', border: { display: false }, grid: { color: () => _oscuro() ? 'rgba(255,255,255,.08)' : 'rgba(35,30,34,.1)', drawTicks: false }, ticks: { color: _txt, font: { size: 10.5 }, maxTicksLimit: 5, precision: 0, padding: 8 } },
+            x: { grid: { display: false }, border: { display: false }, ticks: { color: () => _oscuro() ? '#bdb2ab' : 'rgba(35,30,34,.7)', font: { size: 11 } } }
           }
         }
       });
     }
-    _repChartAsesores.data.labels                      = asesorSorted.map(e => e[0]);
-    _repChartAsesores.data.datasets[0].data             = asesorSorted.map(e => e[1]);
-    _repChartAsesores.data.datasets[0].backgroundColor  = asesorSorted.map((_, i) => COLORES_ASESORES[i % COLORES_ASESORES.length]);
+    _repChartAsesores.data.labels          = asesorSorted.map(e => e[0]);
+    _repChartAsesores.data.datasets[0].data = asesorSorted.map(e => e[1]);
     _repChartAsesores.update();
   }
 }
 
 // ────────── Tabla de detalle ──────────
 
+const REP_TABLA_PAGINA = 10;
+let _repTablaLimit = REP_TABLA_PAGINA;
+function repTablaVerMas() { _repTablaLimit += REP_TABLA_PAGINA; if (_repUltimoReporte) _renderRepTabla(_repUltimoReporte.filtradas); }
+
 function _renderRepTabla(filtradas) {
   const tbody = document.getElementById('rep-tabla-body');
   if (!tbody) return;
 
-  tbody.innerHTML = filtradas.map(c => {
+  // Se muestran de a 10; "Ver más" suma otras 10. Excel y PDF siguen exportando todo.
+  const visibles = filtradas.slice(0, _repTablaLimit);
+  const resto = filtradas.length - visibles.length;
+  const mas = document.getElementById('rep-tabla-mas');
+  if (mas) mas.innerHTML = resto > 0
+    ? `<button class="rep-mas" onclick="repTablaVerMas()">Ver más <span>(${Math.min(resto, REP_TABLA_PAGINA)} de ${resto} restantes)</span></button>`
+    : `<div class="rep-mas-fin">${filtradas.length} consulta${filtradas.length !== 1 ? 's' : ''} en total</div>`;
+
+  tbody.innerHTML = visibles.map(c => {
     const fecha     = new Date(c.timestamp).toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit', year: 'numeric' });
     const tipoLabel = REP_TIPO_LABELS[c.tipoConsulta] || c.tipoConsulta || '—';
     const catLabel  = [_repCatLabel(c.categoria), c.subtema].filter(Boolean).join(' › ') || '—';
     const tiempo    = c.tiempo ? fmtHHMM(c.tiempo) : '—';
-    return `<tr>
+    return `<tr class="rep-fila" onclick="_cpAbrirDetalle('${c.id}')" title="Ver el detalle de la consulta">
       <td data-label="Fecha">${escapeHtmlPanel(fecha)}</td>
       <td data-label="Cliente">${escapeHtmlPanel(c.cliente || '—')}</td>
       <td data-label="Asesor">${escapeHtmlPanel(c.asesor || '—')}</td>
-      <td data-label="Tipo">${escapeHtmlPanel(tipoLabel)}</td>
-      <td data-label="Categoría">${escapeHtmlPanel(catLabel)}</td>
+      <td data-label="Tipo"><span class="rep-chip">${escapeHtmlPanel(tipoLabel)}</span></td>
+      <td data-label="Categoría" class="rep-cat">${escapeHtmlPanel(catLabel)}</td>
       <td data-label="Descripción">${escapeHtmlPanel(c.descripcion || '—')}</td>
-      <td data-label="Tiempo">${escapeHtmlPanel(tiempo)}</td>
+      <td data-label="Tiempo" class="rep-t">${escapeHtmlPanel(tiempo)}</td>
     </tr>`;
   }).join('');
 }

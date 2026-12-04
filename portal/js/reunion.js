@@ -148,7 +148,7 @@ $('v-reunion').addEventListener('input', ev => { if (ev.target.matches && ev.tar
 ['ay-chat', 'ay-chat2'].forEach(id => $(id).addEventListener('click', () => $('rq-chat').click()));
 $('ay-q').addEventListener('input', () => {
   const t = $('ay-q').value.trim().toLowerCase(); let hay = 0;
-  document.querySelectorAll('#v-ayuda .ay-q').forEach(d => { const ok = !t || d.textContent.toLowerCase().includes(t); d.hidden = !ok; if (ok) hay++; if (t && ok) d.open = true; });
+  document.querySelectorAll('#v-ayuda .ay-q').forEach(d => { if (d.style.display === 'none') return; const ok = !t || d.textContent.toLowerCase().includes(t); d.hidden = !ok; if (ok) hay++; if (t && ok) d.open = true; });
   $('ay-nada').hidden = !!hay;
 });
 
@@ -157,3 +157,39 @@ document.addEventListener('click', ev => {
   if (!ev.target.closest('[data-ver-cronograma]')) return;
   tabImpl = 'inicio'; irA('impl');
 });
+
+// Ayuda: el acceso a "Mi reunión de inicio" solo sirve a clientes de Implementación cuya reunión todavía no se hizo
+function renderAyudaReunion() {
+  const b = $('ay-reunion'); if (!b || !P.cliente) return;
+  const r = reunionActiva();
+  b.style.display = (tieneImpl() && !(r && r.estado === 'realizada')) ? '' : 'none';
+}
+// Tercer acceso útil, según el tipo de cliente: tareas pendientes (implementación) o registros (soporte)
+function renderAyudaUtil() {
+  const b = $('ay-util'); if (!b || !P.cliente) return;
+  if (tieneImpl()) {
+    const n = (P.etapas || []).filter(e => e.le_toca_cliente && e.estado !== 'completada' && !e.bloqueada).length;
+    b.dataset.ir = 'impl';
+    $('ay-util-t').textContent = 'Mis tareas pendientes';
+    $('ay-util-s').textContent = n ? (n === 1 ? 'Tenés 1 tarea de tu lado' : 'Tenés ' + n + ' tareas de tu lado') : 'No tenés tareas pendientes';
+  } else {
+    const n = (P.consultas || []).length;
+    b.dataset.ir = 'consultas';
+    $('ay-util-t').textContent = 'Mis registros';
+    $('ay-util-s').textContent = n ? 'Ver tus ' + n + ' consultas' : 'Tus consultas anteriores';
+  }
+}
+// Preguntas frecuentes y textos de Ayuda según el tipo de cliente (implementación / soporte)
+function renderAyudaFaq() {
+  if (!P.cliente) return;
+  const imp = tieneImpl();
+  document.querySelectorAll('#v-ayuda .ay-impl').forEach(d => { d.style.display = imp ? '' : 'none'; });
+  document.querySelectorAll('#v-ayuda .ay-sop').forEach(d => { d.style.display = imp ? 'none' : ''; });
+  // Renumera las que quedan visibles
+  let n = 0;
+  document.querySelectorAll('#v-ayuda .ay-q').forEach(d => { if (d.style.display === 'none') return; n++; d.querySelector('.ay-n').textContent = String(n).padStart(2, '0'); });
+  $('ay-eq-t').textContent = imp ? 'Equipo de implementación' : 'Equipo de soporte';
+  $('ay-eq-l').textContent = imp ? 'Las dudas de una tarea quedan registradas en “Dudas y notas”' : 'Tus consultas quedan registradas en “Mis registros”';
+  $('ay-q').placeholder = imp ? 'Buscar, por ejemplo: relevamiento, accesos, reunión…' : 'Buscar, por ejemplo: consultas, empresas, tiempo…';
+}
+RENDERS.push(renderAyudaReunion, renderAyudaUtil, renderAyudaFaq);

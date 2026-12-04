@@ -269,7 +269,7 @@ function renderAreas() {
   if (!host) return;
   if (_ausError) {
     host.innerHTML = `<div class="card-title">Áreas</div>
-      <div style="font-size:13px;color:var(--text3)">No se pudo cargar. Corré la migración <b>050_equipo_ausencias.sql</b> en Supabase.</div>`;
+      <div style="font-size:calc(13px*var(--fs,1));color:var(--text3)">No se pudo cargar. Corré la migración <b>050_equipo_ausencias.sql</b> en Supabase.</div>`;
     return;
   }
   host.innerHTML = `
@@ -293,7 +293,7 @@ function renderAusencias() {
 
   if (_ausError) {
     host.innerHTML = `<div class="card-title">Ausencias del equipo</div>
-      <div style="font-size:13px;color:var(--text3)">No se pudo cargar. Corré la migración <b>050_equipo_ausencias.sql</b> en Supabase.</div>`;
+      <div style="font-size:calc(13px*var(--fs,1));color:var(--text3)">No se pudo cargar. Corré la migración <b>050_equipo_ausencias.sql</b> en Supabase.</div>`;
     return;
   }
 
@@ -379,7 +379,7 @@ function renderAusencias() {
             <button onclick="ausEliminar('${a.id}')" title="Eliminar">🗑️</button></span>` : '<span></span>'}
         </div>`;
       }).join('')
-    : `<div style="font-size:13px;color:var(--text3);padding:6px 0">Todavía nadie cargó ausencias.</div>`;
+    : `<div style="font-size:calc(13px*var(--fs,1));color:var(--text3);padding:6px 0">Todavía nadie cargó ausencias.</div>`;
 
   host.innerHTML = `
     <div class="estruct-head">
@@ -584,26 +584,35 @@ function ausAbrirForm(id) {
   ov.id = 'aus-overlay';
   ov.className = 'kb-modal-overlay kb-modal--open';
   ov.innerHTML = `
-    <div class="kb-modal-sheet" onclick="event.stopPropagation()" style="max-width:440px">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
-        <div class="card-title" style="margin:0">${a ? 'Editar ausencia' : 'Cargar mi ausencia'}</div>
-        <button onclick="ausCerrarForm()" style="background:none;border:none;font-size:22px;color:var(--text3);cursor:pointer;line-height:1">✕</button>
+    <div class="kb-modal-sheet aus-f" onclick="event.stopPropagation()" style="max-width:460px">
+      <div class="aus-f__head">
+        <div>
+          <div class="aus-f__t">${a ? 'Editar ausencia' : 'Cargar mi ausencia'}</div>
+          <div class="aus-f__s">Los días que cargues se pintan en el calendario del equipo</div>
+        </div>
+        <button class="aus-f__x" onclick="ausCerrarForm()" aria-label="Cerrar">✕</button>
       </div>
-      <label style="font-size:12px;font-weight:600;color:var(--text2)">Tipo</label>
-      <select id="aus-tipo" style="width:100%;margin:4px 0 12px">
-        ${Object.entries(AUS_TIPOS).map(([k, v]) => `<option value="${k}" ${(a ? a.tipo : 'vacaciones') === k ? 'selected' : ''}>${v.ico} ${v.label}</option>`).join('')}
-      </select>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px">
-        <div><label style="font-size:12px;font-weight:600;color:var(--text2)">Fecha de inicio</label>
-          <input type="date" id="aus-desde" value="${a ? a.fecha_desde : hoyISO}" oninput="ausActualizarFin()" style="width:100%;margin-top:4px"></div>
-        <div><label style="font-size:12px;font-weight:600;color:var(--text2)">Cantidad de días</label>
-          <input type="number" id="aus-dias" min="1" max="365" value="${a ? ausDiasEntre(a.fecha_desde, a.fecha_hasta) : 1}" oninput="ausActualizarFin()" style="width:100%;margin-top:4px"></div>
+      <div class="aus-f__body">
+        <div>
+          <label class="aus-f__l">Tipo</label>
+          <select id="aus-tipo">
+            ${Object.entries(AUS_TIPOS).map(([k, v]) => `<option value="${k}" ${(a ? a.tipo : 'vacaciones') === k ? 'selected' : ''}>${v.ico} ${v.label}</option>`).join('')}
+          </select>
+        </div>
+        <div class="aus-f__row">
+          <div><label class="aus-f__l">Fecha de inicio</label>
+            <input type="date" id="aus-desde" value="${a ? a.fecha_desde : hoyISO}" oninput="ausActualizarFin()"></div>
+          <div><label class="aus-f__l">Cantidad de días</label>
+            <input type="number" id="aus-dias" min="1" max="365" value="${a ? ausDiasEntre(a.fecha_desde, a.fecha_hasta) : 1}" oninput="ausActualizarFin()"></div>
+        </div>
+        <div id="aus-fin-info" class="aus-f__info"></div>
+        <div>
+          <label class="aus-f__l">Nota <span>(opcional)</span></label>
+          <input type="text" id="aus-nota" maxlength="120" placeholder="Ej: viaje familiar" value="${a ? _ausEsc(a.nota || '') : ''}">
+        </div>
       </div>
-      <div id="aus-fin-info" style="font-size:12px;color:var(--text3);margin:-4px 0 12px"></div>
-      <label style="font-size:12px;font-weight:600;color:var(--text2)">Nota <span style="font-weight:400;color:var(--text3)">(opcional)</span></label>
-      <input type="text" id="aus-nota" maxlength="120" placeholder="Ej: viaje familiar" value="${a ? _ausEsc(a.nota || '') : ''}" style="width:100%;margin:4px 0 16px">
-      <div style="display:flex;justify-content:flex-end;gap:8px">
-        <button class="btn-secondary" onclick="ausCerrarForm()">Cancelar</button>
+      <div class="aus-f__foot">
+        <button class="aus-f__cancel" onclick="ausCerrarForm()">Cancelar</button>
         <button class="btn-primary" onclick="ausGuardar('${a ? a.id : ''}')">Guardar</button>
       </div>
     </div>`;

@@ -62,6 +62,30 @@ function sumaMinutos(arr) {
 let chartTendInstance     = null;
 let chartClientesInstance = null;
 let chartEquipoInstance   = null;
+// Colores del gráfico de Equipo según el tema (rediseño: oscuro / claro)
+function _eqTema() {
+  const oscuro = document.documentElement.getAttribute('data-theme') === 'dark';
+  return oscuro ? { txt: 'rgba(255,255,255,.55)', num: '#f6f1ec', grid: 'rgba(255,255,255,.07)' } : { txt: 'rgba(35,30,34,.55)', num: '#231e22', grid: 'rgba(35,30,34,.07)' };
+}
+// Barra con degradé: el color del asesor brilla arriba y se apaga abajo
+function _eqGradiente(hex) {
+  return (c) => {
+    const a = c.chart.chartArea; if (!a) return hex;
+    const g = c.chart.ctx.createLinearGradient(0, a.top, 0, a.bottom);
+    g.addColorStop(0, hex + 'f5'); g.addColorStop(1, hex + '55');
+    return g;
+  };
+}
+// Número encima de cada barra
+const _eqValores = {
+  id: 'eqValores',
+  afterDatasetsDraw(ch) {
+    const { ctx } = ch, m = ch.getDatasetMeta(0), d = ch.data.datasets[0].data;
+    ctx.save(); ctx.font = "500 13px 'Fraunces', Georgia, serif"; ctx.textAlign = 'center'; ctx.fillStyle = _eqTema().num;
+    m.data.forEach((b, i) => { if (d[i] > 0) ctx.fillText(d[i], b.x, b.y - 8); });
+    ctx.restore();
+  },
+};
 
 // Estado del toggle de vista de equipo
 let _eqViewMode  = 'mes'; // 'mes' | 'dia'
@@ -321,6 +345,8 @@ window.addEventListener('load', () => {
 });
 
 function initCharts() {
+  // Rediseño (clase "rd" en <html>): líneas rectas, sin puntos ni números en el eje vertical
+  const _rd = document.documentElement.classList.contains('rd');
   // Tendencia mensual — total vs repetidas
   const ctxTend = document.getElementById('chartTend');
   if (ctxTend) {
@@ -334,8 +360,8 @@ function initCharts() {
             data: [],
             borderColor: '#2d2d8e',
             backgroundColor: 'transparent',
-            tension: .35,
-            pointRadius: 4,
+            tension: _rd ? 0 : .35,
+            pointRadius: _rd ? 0 : 4,
             pointBackgroundColor: '#2d2d8e',
             borderWidth: 2
           },
@@ -344,9 +370,9 @@ function initCharts() {
             data: [],
             borderColor: '#c0392b',
             backgroundColor: 'transparent',
-            tension: .35,
             borderDash: [5, 4],
-            pointRadius: 4,
+            tension: _rd ? 0 : .35,
+            pointRadius: _rd ? 0 : 4,
             pointBackgroundColor: '#c0392b',
             borderWidth: 2
           }
@@ -357,12 +383,14 @@ function initCharts() {
         maintainAspectRatio: false,
         plugins: { legend: { display: false } },
         scales: {
-          y: {
-            beginAtZero: true,
-            grid: { color: 'rgba(0,0,0,0.05)' },
-            ticks: { color: '#9e9e99', font: { size: 11 }, stepSize: 1, precision: 0 }
-          },
-          x: { grid: { display: false }, ticks: { color: '#9e9e99', font: { size: 11 } } }
+          y: _rd
+            ? { beginAtZero: true, border: { display: false }, grid: { color: 'rgba(128,128,128,0.18)', drawTicks: false }, ticks: { display: false, maxTicksLimit: 4 } }
+            : {
+                beginAtZero: true,
+                grid: { color: 'rgba(0,0,0,0.05)' },
+                ticks: { color: '#9e9e99', font: { size: 11 }, stepSize: 1, precision: 0 }
+              },
+          x: { grid: { display: false }, border: { display: false }, ticks: { color: _rd ? '#9d928c' : '#9e9e99', font: { size: 11 }, maxRotation: 0, autoSkip: true, maxTicksLimit: _rd ? 6 : 12 } }
         }
       }
     });
@@ -409,21 +437,29 @@ function initCharts() {
         datasets: [{
           data: [],
           backgroundColor: [],
-          borderRadius: 6,
-          borderSkipped: false
+          borderRadius: 99,
+          borderSkipped: false,
+          maxBarThickness: 34
         }]
       },
+      plugins: [_eqValores],
       options: {
         responsive: true,
         maintainAspectRatio: false,
-        plugins: { legend: { display: false } },
+        layout: { padding: { top: 22 } },
+        plugins: {
+          legend: { display: false },
+          tooltip: { backgroundColor: 'rgba(22,19,23,.92)', borderColor: 'rgba(255,255,255,.2)', borderWidth: .5, padding: 10, cornerRadius: 10, displayColors: false,
+            callbacks: { label: (c) => c.parsed.y + ' registros' } }
+        },
         scales: {
           y: {
-            beginAtZero: true,
-            grid: { color: 'rgba(0,0,0,0.05)' },
-            ticks: { color: '#9e9e99', font: { size: 11 }, stepSize: 1, precision: 0 }
+            beginAtZero: true, grace: '8%',
+            grid: { color: () => _eqTema().grid, drawTicks: false },
+            border: { display: false },
+            ticks: { color: () => _eqTema().txt, font: { size: 11 }, precision: 0, maxTicksLimit: 5, padding: 8 }
           },
-          x: { grid: { display: false }, ticks: { color: '#9e9e99', font: { size: 11 } } }
+          x: { grid: { display: false }, border: { display: false }, ticks: { color: () => _eqTema().txt, font: { size: 11.5 }, padding: 6 } }
         }
       }
     });
@@ -527,10 +563,30 @@ function refreshPanelMetrics() {
     }
   }
 
+  // ── Diferencia chiquita con el mes anterior (al lado de registros, % repetidas y horas) ──
+  try {
+    const nombreMesPrev = new Date(yearPrev, monthPrev, 1).toLocaleString('es-AR', { month: 'long' });
+    const pctPrev = mesAnterior.length > 0
+      ? Math.round((mesAnterior.filter(c => c.repetida === 'si').length / mesAnterior.length) * 100) : 0;
+    const minPrev = sumaMinutos(mesAnterior.filter(c => c.tiempo && parseFloat(c.tiempo) > 0));
+    const ponerDelta = (el, diff, texto) => {
+      if (!el) return;
+      const sp = document.createElement('span');
+      sp.className = 'rd-delta ' + (diff > 0 ? 'rd-delta--up' : diff < 0 ? 'rd-delta--dn' : 'rd-delta--eq');
+      sp.textContent = (diff > 0 ? '▲ ' : diff < 0 ? '▼ ' : '= ') + texto;
+      sp.title = 'Diferencia con ' + nombreMesPrev;
+      el.appendChild(sp);
+    };
+    ponerDelta(elConsultas, total - mesAnterior.length, String(Math.abs(total - mesAnterior.length)));
+    ponerDelta(elRep, pctRep - pctPrev, Math.abs(pctRep - pctPrev) + ' pp');
+  } catch (e) { console.warn('delta mes anterior:', e); }
+
   // ── Gráfico de tendencia: 6 meses centrados en el mes seleccionado ──
   if (chartTendInstance) {
     const meses = [];
-    for (let i = 5; i >= 0; i--) {
+    // Rediseño: 12 meses (un año hacia atrás); versión clásica: 6 meses
+    const _nMeses = document.documentElement.classList.contains('rd') ? 11 : 5;
+    for (let i = _nMeses; i >= 0; i--) {
       const totalM = panelYear * 12 + panelMonth - i;
       const y = Math.floor(totalM / 12);
       const m = ((totalM % 12) + 12) % 12;
@@ -608,7 +664,7 @@ function refreshPanelMetrics() {
   const catContainer = document.getElementById('cat-bars-container');
   if (catContainer) {
     if (top5Cats.length === 0) {
-      catContainer.innerHTML = '<div style="color:var(--text3);font-size:13px;padding:12px 0">Sin consultas registradas este mes.</div>';
+      catContainer.innerHTML = '<div style="color:var(--text3);font-size:calc(13px*var(--fs,1));padding:12px 0">Sin consultas registradas este mes.</div>';
     } else {
       const maxCat = top5Cats[0][1]; // el primero ya es el máximo
       catContainer.innerHTML = top5Cats.map(([label, count], i) => {
@@ -641,6 +697,8 @@ function refreshClientMetrics() {
   const elImpl = document.getElementById('metric-clientes-impl');
   if (elAct)  elAct.textContent  = total;
   if (elImpl) elImpl.textContent = impl + ' en implementación';
+  const elEnImpl = document.getElementById('metric-en-impl');
+  if (elEnImpl) elEnImpl.textContent = impl;
 
   // ── Subtítulo de la sección Clientes ──
   const elSub = document.getElementById('clientes-page-sub');
@@ -713,19 +771,31 @@ function renderScoreRow(c) {
 
   const adopColor = (c.adopcion || 0) >= 70 ? 'var(--green)' : (c.adopcion || 0) >= 50 ? 'var(--amber)' : 'var(--red)';
 
+  // Celdas del rediseño (5 columnas: Cliente, Autonomía, Consultas, % repetidas, Score)
+  const nombreC = String(c.nombre || '');
+  const pal = nombreC.replace(/[^\p{L}\p{N} ]/gu, ' ').split(/\s+/).filter(Boolean);
+  const ini = ((pal[0] || '?')[0] + (pal.length > 1 ? pal[1][0] : (pal[0] || '')[1] || '')).toUpperCase();
+  const scPill = score <= 4 ? 'lo' : 'md';
+  const repHi = pctRepCli !== null && pctRepCli >= 30 ? ' hi' : '';
+
   return `<tr onclick="goClienteDetail('${c.id}')" style="cursor:pointer">
-    <td style="font-weight:500">
+    <td class="rd-only"><div class="rs-cl"><span class="rs-ini">${escapeHtmlPanel(ini)}</span><span>${escapeHtmlPanel(nombreC)}</span></div></td>
+    <td class="rd-only"><span class="rs-au">${autLabel}</span></td>
+    <td class="rd-only rs-num">${delCliente.length}</td>
+    <td class="rd-only rs-rp${repHi}">${repTexto}</td>
+    <td class="rd-only rs-sc"><span class="rs-pl ${scPill}">${score}/10</span></td>
+    <td class="rd-off" style="font-weight:500">
       <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
         <span>${escapeHtmlPanel(c.nombre)}</span>
-        <span class="tipo-tag tipo-${c.tipo}" style="font-size:9px;flex-shrink:0">${tipoLabel}</span>
+        <span class="tipo-tag tipo-${c.tipo}" style="font-size:calc(9px*var(--fs,1));flex-shrink:0">${tipoLabel}</span>
       </div>
     </td>
-    <td><span class="badge ${scoreClass}">${score}/10</span></td>
-    <td style="color:${repColor}">${repTexto}</td>
-    <td><span class="badge ${autClass}">${autLabel}</span></td>
-    <td style="color:${adopColor}">${c.adopcion || 0}%</td>
-    <td><span class="badge ${areaBadge}">${areaLabel}</span></td>
-    <td>
+    <td class="rd-off"><span class="badge ${scoreClass}">${score}/10</span></td>
+    <td class="rd-off" style="color:${repColor}">${repTexto}</td>
+    <td class="rd-off"><span class="badge ${autClass}">${autLabel}</span></td>
+    <td class="rd-off" style="color:${adopColor}">${c.adopcion || 0}%</td>
+    <td class="rd-off"><span class="badge ${areaBadge}">${areaLabel}</span></td>
+    <td class="rd-off">
       <button class="btn-sm" onclick="event.stopPropagation();goClienteDetail('${c.id}')">Ver</button>
     </td>
   </tr>`;
@@ -813,7 +883,7 @@ function refreshEquipoMetrics(mesActual) {
   // ── Lista de asesores (vista mes) ──
   if (cont) {
     if (sorted.length === 0) {
-      cont.innerHTML = '<div style="text-align:center;color:var(--text3);padding:32px 0;font-size:13px">Sin datos disponibles.</div>';
+      cont.innerHTML = '<div style="text-align:center;color:var(--text3);padding:32px 0;font-size:calc(13px*var(--fs,1))">Sin datos disponibles.</div>';
     } else {
       const maxHs = sorted[0][1].hs || 1;
       cont.innerHTML = sorted.map(([nombre, stats], i) => {
@@ -850,16 +920,16 @@ function refreshEquipoMetrics(mesActual) {
 
         return `
           <div class="asesor-row asesor-row--clickable" onclick="goAsesorDetail(this.dataset.nombre)" data-nombre="${escapeHtmlPanel(nombre)}">
-            <div class="av" style="background:${color}22;color:${color};font-size:11px;font-weight:700;flex-shrink:0">
+            <div class="av" style="background:${color}22;color:${color};font-size:calc(11px*var(--fs,1));font-weight:700;flex-shrink:0">
               ${escapeHtmlPanel(iniciales)}
             </div>
             <div style="flex:1;min-width:0">
-              <div style="font-weight:500;font-size:13px">${escapeHtmlPanel(nombre)}</div>
-              <div style="font-size:11px;color:var(--text3)">${escapeHtmlPanel(subLinea)}</div>
+              <div style="font-weight:500;font-size:calc(13px*var(--fs,1))">${escapeHtmlPanel(nombre)}</div>
+              <div style="font-size:calc(11px*var(--fs,1));color:var(--text3)">${escapeHtmlPanel(subLinea)}</div>
             </div>
             <div style="text-align:right;flex-shrink:0">
-              <div style="font-size:13px;font-weight:600;color:${cargaColor}">${stats.consultas} registros</div>
-              <div style="font-size:11px;color:var(--text3)">${escapeHtmlPanel(subDerecha)}</div>
+              <div style="font-size:calc(13px*var(--fs,1));font-weight:600;color:${cargaColor}">${stats.consultas} registros</div>
+              <div style="font-size:calc(11px*var(--fs,1));color:var(--text3)">${escapeHtmlPanel(subDerecha)}</div>
             </div>
           </div>`;
       }).join('');
@@ -870,7 +940,17 @@ function refreshEquipoMetrics(mesActual) {
   if (chartEquipoInstance) {
     chartEquipoInstance.data.labels                      = sorted.map(([n]) => n);
     chartEquipoInstance.data.datasets[0].data            = sorted.map(([, s]) => s.consultas);
-    chartEquipoInstance.data.datasets[0].backgroundColor = sorted.map((_, i) => COLORES_ASESORES[i % COLORES_ASESORES.length]);
+    // Diseño: el asesor con más registros en naranja intenso; el resto, vidrio tenue
+    chartEquipoInstance.data.datasets[0].backgroundColor = (c) => {
+      const a = c.chart.chartArea; if (!a) return '#ec6a2c';
+      const d = c.chart.data.datasets[0].data, lider = d[c.dataIndex] > 0 && d[c.dataIndex] === Math.max.apply(null, d);
+      const oscuro = document.documentElement.getAttribute('data-theme') === 'dark';
+      const g = c.chart.ctx.createLinearGradient(0, a.top, 0, a.bottom);
+      if (lider) { g.addColorStop(0, '#f4a06a'); g.addColorStop(1, '#e5702e'); }
+      else if (oscuro) { g.addColorStop(0, 'rgba(255,255,255,.28)'); g.addColorStop(1, 'rgba(255,255,255,.08)'); }
+      else { g.addColorStop(0, 'rgba(35,30,34,.28)'); g.addColorStop(1, 'rgba(35,30,34,.08)'); }
+      return g;
+    };
     chartEquipoInstance.update();
   }
 }
@@ -927,7 +1007,7 @@ function renderEquipoPorDia(porAsesorMes) {
 
   // Render
   const labelRow = `<div style="display:flex;margin-left:130px;gap:2px;margin-bottom:2px">
-    ${dias.map(d => `<div style="flex:1;font-size:9px;color:var(--text3);text-align:center;overflow:hidden">${fmtDia(d)}</div>`).join('')}
+    ${dias.map(d => `<div style="flex:1;font-size:calc(9px*var(--fs,1));color:var(--text3);text-align:center;overflow:hidden">${fmtDia(d)}</div>`).join('')}
   </div>`;
 
   const rows = ASESORES.map((nombre, i) => {
@@ -947,10 +1027,10 @@ function renderEquipoPorDia(porAsesorMes) {
     }).join('');
 
     return `<div style="display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:0.5px solid var(--border)">
-      <div class="av" style="background:${color}22;color:${color};font-size:11px;font-weight:700;flex-shrink:0;width:28px;height:28px">${escapeHtmlPanel(iniciales)}</div>
+      <div class="av" style="background:${color}22;color:${color};font-size:calc(11px*var(--fs,1));font-weight:700;flex-shrink:0;width:28px;height:28px">${escapeHtmlPanel(iniciales)}</div>
       <div style="width:94px;flex-shrink:0">
-        <div style="font-size:12px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escapeHtmlPanel(nombre.split(' ')[0])}</div>
-        <div style="font-size:10px;color:var(--text3)">${totalHs > 0 ? totalHs.toFixed(1) + 'h en rango' : 'sin datos'}</div>
+        <div style="font-size:calc(12px*var(--fs,1));font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escapeHtmlPanel(nombre.split(' ')[0])}</div>
+        <div style="font-size:calc(10px*var(--fs,1));color:var(--text3)">${totalHs > 0 ? totalHs.toFixed(1) + 'h en rango' : 'sin datos'}</div>
       </div>
       <div style="flex:1;display:flex;gap:2px;align-items:flex-end">${barras}</div>
     </div>`;
@@ -1341,86 +1421,47 @@ function _abrirDetalleRegistroAsesor(id) {
 
   const overlay = document.createElement('div');
   overlay.id = '_asesor-detalle-overlay';
-  overlay.style.cssText = 'position:fixed;inset:0;z-index:20000;background:rgba(0,0,0,0.55);display:flex;align-items:center;justify-content:center;padding:16px';
+  overlay.style.cssText = 'position:fixed;inset:0;z-index:20000;background:rgba(8,8,12,0.62);display:flex;align-items:center;justify-content:center;padding:16px';
+
+  // Mismo contenido de siempre, con el diseño del portal de clientes (tarjetas, título serif, solución en verde)
+  const tile = (k, v) => `<div class="gx-ti"><small>${k}</small><b>${v}</b></div>`;
+  const esRemota = c.remota === true || c.remota === 'si' || c.conexionRemota || c.conexion_remota;
 
   overlay.innerHTML = `
-    <div style="
-      background:var(--surface);border:1px solid var(--border2);border-radius:14px;
-      width:100%;max-width:520px;max-height:90vh;
-      overflow-y:auto;scrollbar-color:var(--border2) transparent;scrollbar-width:thin;
-      padding:24px;position:relative;
-    ">
+    <div class="gx-box" role="dialog" aria-modal="true">
+      <button class="gx-x" type="button" onclick="document.getElementById('_asesor-detalle-overlay').remove()" aria-label="Cerrar">✕</button>
+
       <!-- Header -->
-      <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:20px;gap:12px">
-        <div>
-          <div style="font-size:17px;font-weight:700;margin-bottom:3px">${esInterna ? '⏱ Hora interna' : escapeHtmlPanel(c.cliente || c.cliente_nombre || '—')}</div>
-          <div style="font-size:12px;color:var(--text3)">${fechaCap}</div>
-        </div>
-        <button onclick="document.getElementById('_asesor-detalle-overlay').remove()" style="
-          background:transparent;border:none;cursor:pointer;color:var(--text3);font-size:20px;padding:0 4px;line-height:1;flex-shrink:0;margin-top:2px;">✕</button>
-      </div>
+      <div class="gx-eb">${fechaCap}</div>
+      <h2 class="gx-t">${esInterna ? '⏱ Hora interna' : escapeHtmlPanel(c.cliente || c.cliente_nombre || '—')}</h2>
 
       <!-- Campos en grilla -->
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px">
-        <div style="background:var(--surface2);border-radius:8px;padding:10px 12px">
-          <div style="font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.04em;margin-bottom:3px">Asesor</div>
-          <div style="font-size:13px;font-weight:500">${escapeHtmlPanel(c.asesor || '—')}</div>
-        </div>
+      <div class="gx-grid gx-grid--2">
+        ${tile('Asesor', escapeHtmlPanel(c.asesor || '—'))}
+        ${!esInterna ? tile('Consultó (liquidador)', c.contacto ? '👤 ' + escapeHtmlPanel(c.contacto) : '—') : ''}
+        ${tile('Tipo', tipoLabel)}
+        ${tile('Categoría', escapeHtmlPanel(cat))}
+        ${tile(!esInterna ? 'Repetida' : '⏱ Tiempo',
+          !esInterna ? (c.repetida === 'si' || c.repetida === true ? '<span class="gx-or">Sí</span>' : 'No') : (c.tiempo ? fmtHHMM(c.tiempo) : '—'))}
         ${!esInterna ? `
-        <div style="background:var(--surface2);border-radius:8px;padding:10px 12px">
-          <div style="font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.04em;margin-bottom:3px">Consultó (liquidador)</div>
-          <div style="font-size:13px;font-weight:500">${c.contacto ? '👤 ' + escapeHtmlPanel(c.contacto) : '—'}</div>
-        </div>` : ''}
-        <div style="background:var(--surface2);border-radius:8px;padding:10px 12px">
-          <div style="font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.04em;margin-bottom:3px">Tipo</div>
-          <div style="font-size:13px;font-weight:500">${tipoLabel}</div>
-        </div>
-        <div style="background:var(--surface2);border-radius:8px;padding:10px 12px">
-          <div style="font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.04em;margin-bottom:3px">Categoría</div>
-          <div style="font-size:13px;font-weight:500">${escapeHtmlPanel(cat)}</div>
-        </div>
-        <div style="background:var(--surface2);border-radius:8px;padding:10px 12px">
-          <div style="font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.04em;margin-bottom:3px">
-            ${!esInterna ? 'Repetida' : '⏱ Tiempo'}
-          </div>
-          <div style="font-size:13px;font-weight:500">
-            ${!esInterna
-              ? (c.repetida === 'si' || c.repetida === true ? 'Sí' : 'No')
-              : (c.tiempo ? fmtHHMM(c.tiempo) : '—')}
-          </div>
-        </div>
-        ${!esInterna ? `
-        <div style="background:var(--surface2);border-radius:8px;padding:10px 12px">
-          <div style="font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.04em;margin-bottom:3px">Remota</div>
-          <div style="font-size:13px;font-weight:500">${c.remota === true || c.remota === 'si' || c.conexionRemota || c.conexion_remota ? 'Sí' : 'No'}</div>
-        </div>
-        <div style="background:var(--surface2);border-radius:8px;padding:10px 12px">
-          <div style="font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.04em;margin-bottom:3px">Material enviado</div>
-          <div style="font-size:13px;font-weight:500">${c.material && c.material !== 'ninguno' ? 'Sí' : 'No'}</div>
-        </div>
-        <div style="background:var(--surface2);border-radius:8px;padding:10px 12px">
-          <div style="font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.04em;margin-bottom:3px">⏱ Tiempo</div>
-          <div style="font-size:13px;font-weight:500">${c.tiempo ? fmtHHMM(c.tiempo) : '—'}</div>
-        </div>` : ''}
+        ${tile('Remota', esRemota ? 'Sí' : 'No')}
+        ${tile('Material enviado', c.material && c.material !== 'ninguno' ? 'Sí' : 'No')}
+        ${tile('⏱ Tiempo', c.tiempo ? fmtHHMM(c.tiempo) : '—')}` : ''}
       </div>
 
       <!-- Detalle -->
       ${(c.descripcion || c.subtema) ? `
-      <div style="margin-bottom:16px">
-        <div style="font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.04em;margin-bottom:6px">Detalle</div>
-        <div style="background:var(--surface2);border-radius:8px;padding:12px 14px;font-size:13px;line-height:1.6;color:var(--text)">
-          ${escapeHtmlPanel(c.descripcion || c.subtema || '')}
-        </div>
+      <div class="gx-sec"><h4>Detalle</h4>
+        <p class="gx-tx">${escapeHtmlPanel(c.descripcion || c.subtema || '')}</p>
       </div>` : ''}
 
       <!-- Solución utilizada -->
       ${solTitulo ? `
-      <div style="margin-bottom:16px">
-        <div style="font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.04em;margin-bottom:6px">Solución utilizada</div>
-        <div style="background:rgba(52,199,89,0.08);border:1px solid rgba(52,199,89,0.25);border-radius:8px;padding:12px 14px">
-          ${solPasos.length ? `<ol style="margin:0;padding-left:18px;font-size:13px;line-height:1.7;color:var(--text2)">
-            ${solPasos.map(p => `<li>${escapeHtmlPanel(p)}</li>`).join('')}
-          </ol>` : '<div style="font-size:13px;color:var(--text2)">${escapeHtmlPanel(solTitulo)}</div>'}
+      <div class="gx-sec"><h4>Solución utilizada</h4>
+        <div class="gx-sol">
+          ${solPasos.length
+            ? `<ol class="gx-pasos">${solPasos.map(p => `<li>${escapeHtmlPanel(p)}</li>`).join('')}</ol>`
+            : `<p class="gx-tx" style="color:var(--text)">${escapeHtmlPanel(solTitulo)}</p>`}
         </div>
       </div>` : ''}
 
@@ -1428,23 +1469,11 @@ function _abrirDetalleRegistroAsesor(id) {
       ${solId && typeof _renderKbArchivosDetalle === 'function' ? _renderKbArchivosDetalle(solId) : ''}
 
       <!-- Footer -->
-      <div style="margin-top:24px;padding-top:16px;border-top:1px solid var(--border2);display:flex;justify-content:flex-end;gap:10px">
+      <div class="gx-pie" style="gap:10px">
         ${(typeof puedoEditarRegistro === 'function' && puedoEditarRegistro(c)) ? `
-        <button onclick="registroEditarAbrir('${id}')" style="
-          background:transparent;border:1px solid #f97316;color:#f97316;
-          font-size:13px;font-family:inherit;padding:7px 16px;border-radius:8px;cursor:pointer;transition:background .15s,color .15s;"
-          onmouseenter="this.style.background='#f97316';this.style.color='#fff'"
-          onmouseleave="this.style.background='transparent';this.style.color='#f97316'">
-          ✏️ Editar
-        </button>` : ''}
+        <button class="gx-edit" type="button" onclick="registroEditarAbrir('${id}')">✏️ Editar</button>` : ''}
         ${puedeBorrar ? `
-        <button onclick="_eliminarDesdeDetalle('${id}')" style="
-          background:transparent;border:1px solid var(--red,#c0392b);color:var(--red,#c0392b);
-          font-size:13px;font-family:inherit;padding:7px 16px;border-radius:8px;cursor:pointer;transition:background .15s,color .15s;"
-          onmouseenter="this.style.background='var(--red,#c0392b)';this.style.color='#fff'"
-          onmouseleave="this.style.background='transparent';this.style.color='var(--red,#c0392b)'">
-          🗑 Eliminar consulta
-        </button>` : ''}
+        <button class="gx-del" type="button" onclick="_eliminarDesdeDetalle('${id}')">🗑 Eliminar consulta</button>` : ''}
       </div>
     </div>
   `;
@@ -1469,17 +1498,17 @@ function _rowCliente(c, fmt) {
   const fecha    = new Date(c.timestamp).toLocaleDateString('es-AR', { day:'2-digit', month:'2-digit', year:'2-digit' });
   const catLabel = (typeof CATS !== 'undefined' && CATS[c.categoria]?.label) || c.categoria || '';
   const tipoTag  = c.tipoConsulta === 'programacion' || c.tipo_consulta === 'programacion'
-    ? '<span class="tipo-tag tipo-bug" style="font-size:9px">Prog</span>' : '';
+    ? '<span class="tipo-tag tipo-bug" style="font-size:calc(9px*var(--fs,1))">Prog</span>' : '';
   const clickable = c.id ? `onclick="_abrirDetalleRegistroAsesor('${c.id}')" style="cursor:pointer"` : '';
   return `
     <div class="asesor-modal-row" ${clickable}>
       <div style="flex:1;min-width:0">
-        <div style="font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">
+        <div style="font-size:calc(13px*var(--fs,1));font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">
           ${tipoTag}${escapeHtmlPanel(c.cliente || c.cliente_nombre || '—')}
         </div>
-        <div style="font-size:11px;color:var(--text3)">${escapeHtmlPanel(catLabel)}${c.subtema ? ' › ' + escapeHtmlPanel(c.subtema) : ''}</div>
+        <div style="font-size:calc(11px*var(--fs,1));color:var(--text3)">${escapeHtmlPanel(catLabel)}${c.subtema ? ' › ' + escapeHtmlPanel(c.subtema) : ''}</div>
       </div>
-      <div style="font-size:11px;color:var(--text3);flex-shrink:0">${fecha}</div>
+      <div style="font-size:calc(11px*var(--fs,1));color:var(--text3);flex-shrink:0">${fecha}</div>
     </div>`;
 }
 
@@ -1489,12 +1518,12 @@ function _rowInterna(c, fmt) {
   return `
     <div class="asesor-modal-row" ${clickable}>
       <div style="flex:1;min-width:0">
-        <div style="font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">
+        <div style="font-size:calc(13px*var(--fs,1));font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">
           ${escapeHtmlPanel(c.descripcion || c.subtema || c.categoria || '—')}
         </div>
-        <div style="font-size:11px;color:var(--text3)">${escapeHtmlPanel(c.categoria || '')}</div>
+        <div style="font-size:calc(11px*var(--fs,1));color:var(--text3)">${escapeHtmlPanel(c.categoria || '')}</div>
       </div>
-      <div style="font-size:11px;color:var(--text3);flex-shrink:0">${fecha}</div>
+      <div style="font-size:calc(11px*var(--fs,1));color:var(--text3);flex-shrink:0">${fecha}</div>
     </div>`;
 }
 

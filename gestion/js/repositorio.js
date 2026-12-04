@@ -26,6 +26,21 @@ const REPO_CATS = {
   launcher:      { label: 'Para Launcher',      emoji: '🚀', color: '#0f766e', bg: '#f0fdfa' },
 };
 
+// Íconos SVG de línea (rediseño): por categoría y para las métricas
+const _REPO_SVG = {
+  todos: '<path d="M12 4 4 8l8 4 8-4-8-4z"/><path d="m4 12 8 4 8-4"/><path d="m4 16 8 4 8-4"/>',
+  actualizacion: '<path d="M20 11a8 8 0 0 0-14.9-3M4 5v3h3"/><path d="M4 13a8 8 0 0 0 14.9 3M20 19v-3h-3"/>',
+  modulo: '<path d="M4 7h3a1 1 0 0 0 1-1V5.5a1.5 1.5 0 0 1 3 0V6a1 1 0 0 0 1 1h3a1 1 0 0 1 1 1v3h.5a1.5 1.5 0 0 1 0 3H16v3a1 1 0 0 1-1 1h-3v-.5a1.5 1.5 0 0 0-3 0V19H5a1 1 0 0 1-1-1v-3h.5a1.5 1.5 0 0 0 0-3H4V8a1 1 0 0 1 0-1z"/>',
+  convenios: '<path d="M14 3v4a1 1 0 0 0 1 1h4"/><path d="M17 21H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7l5 5v11a2 2 0 0 1-2 2z"/><path d="M9 13h6M9 17h6"/>',
+  errores: '<path d="M9 9v-1a3 3 0 0 1 6 0v1"/><path d="M8 9h8a1 1 0 0 1 1 1v3a5 5 0 0 1-10 0v-3a1 1 0 0 1 1-1z"/><path d="M3 13h4M17 13h4M12 20v-6M4 19l3-2M20 19l-3-2M4 7l3 2M20 7l-3 2"/>',
+  clientes: '<path d="M18 8a3 3 0 0 1 0 6"/><path d="M10 8v11a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1v-5"/><path d="M12 8l4.5-4.5A.7.7 0 0 1 17.7 4v12a.7.7 0 0 1-1.2.5L12 12H5a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1h7z"/>',
+  launcher: '<path d="M4 13a8 8 0 0 1 7 7 6 6 0 0 0 3-5 9 9 0 0 0 6-8 3 3 0 0 0-3-3 9 9 0 0 0-8 6 6 6 0 0 0-5 3"/><path d="M7 14a6 6 0 0 0-3 6 6 6 0 0 0 6-3"/><path d="M15 9h.01"/>',
+  nuevos: '<path d="M16 18a2 2 0 0 1 2 2 2 2 0 0 1 2-2 2 2 0 0 1-2-2 2 2 0 0 1-2 2zm0-12a2 2 0 0 1 2 2 2 2 0 0 1 2-2 2 2 0 0 1-2-2 2 2 0 0 1-2 2zM9 18a6 6 0 0 1 6-6 6 6 0 0 1-6-6 6 6 0 0 1-6 6 6 6 0 0 1 6 6z"/>',
+  adjuntos: '<path d="M15 7l-6.5 6.5a1.5 1.5 0 0 0 3 3L18 10a3 3 0 0 0-6-6L5.5 10.5a4.5 4.5 0 0 0 9 9L21 13"/>',
+  usados: '<ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v6a8 3 0 0 0 16 0V6"/><path d="M4 12v6a8 3 0 0 0 16 0v-6"/>',
+};
+function _repoSvg(k, tam) { return `<svg class="repo-svg" viewBox="0 0 24 24" width="${tam || 16}" height="${tam || 16}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${_REPO_SVG[k] || _REPO_SVG.todos}</svg>`; }
+
 // Helper defensivo: devuelve la config de una categoría, con fallback para IDs
 // legacy ('bug' se muestra como actualizacion, 'manual' como convenios).
 function getRepoCatConfig(cat) {
@@ -191,17 +206,17 @@ function _renderRepoMetrics() {
     for (const a of repoArchivos[id]) { bytesTotal += (a.tamano_bytes || 0); archivosTotal++; }
   }
 
-  const stat = (color, val, label) => `
-    <span class="repo-metric">
-      <span class="repo-metric__dot" style="--dot-color:${color}"></span>
-      <span class="repo-metric__num">${val}</span> ${label}
-    </span>`;
+  const stat = (ico, val, label, extra) => `
+    <div class="repo-metric${extra ? ' ' + extra : ''}">
+      <span class="repo-metric__ico">${_repoSvg(ico, 17)}</span>
+      <div><div class="repo-metric__num">${val}</div><div class="repo-metric__lbl">${label}</div></div>
+    </div>`;
 
   cont.innerHTML =
-    stat('#6366f1', total, total === 1 ? 'item' : 'items') +
-    stat('#f59e0b', nuevosSemana, 'nuevos esta semana') +
-    stat('#0891b2', archivosTotal, archivosTotal === 1 ? 'archivo adjunto' : 'archivos adjuntos') +
-    stat('#dc2626', _repoFmtBytes(bytesTotal), 'usados');
+    stat('todos', total, total === 1 ? 'Ítem' : 'Ítems') +
+    stat('nuevos', nuevosSemana, 'Nuevos esta semana', 'repo-metric--nuevo') +
+    stat('adjuntos', archivosTotal, archivosTotal === 1 ? 'Archivo adjunto' : 'Archivos adjuntos') +
+    stat('usados', _repoFmtBytes(bytesTotal), 'Usados');
 }
 
 // ── Filtro por autor (dinámico) ───────────────────────────────────────────────
@@ -229,10 +244,10 @@ function _renderRepoChips() {
   const chip = (cat, label, emoji) => {
     const isActive = repoFiltro === cat ? 'active' : '';
     const c = counts[cat] || 0;
-    return `<button class="filter-chip ${isActive}" onclick="filtRepo(this,'${cat}')">${emoji ? emoji + ' ' : ''}${label} <span class="filter-chip__count">${c}</span></button>`;
+    return `<button class="filter-chip ${isActive}${c === 0 && cat ? ' filter-chip--cero' : ''}" onclick="filtRepo(this,'${cat}')">${_repoSvg(cat || 'todos', 15)}${label} <span class="filter-chip__count">${c}</span></button>`;
   };
 
-  cont.innerHTML =
+  const _html =
     chip('', 'Todos', '') +
     chip('actualizacion', 'Actualizaciones', '📦') +
     chip('modulo', 'Módulos', '🧩') +
@@ -240,6 +255,15 @@ function _renderRepoChips() {
     chip('errores', 'Errores de Salario', '🐛') +
     chip('clientes', 'Para clientes', '📢') +
     chip('launcher', 'Para Launcher', '🚀');
+  // Si ya están dibujados se actualizan en el lugar, así el cambio de filtro se anima
+  const _nuevo = document.createElement('div'); _nuevo.innerHTML = _html;
+  const _bn = _nuevo.children;
+  if (cont.children.length === _bn.length) {
+    for (let i = 0; i < _bn.length; i++) {
+      cont.children[i].className = _bn[i].className;
+      cont.children[i].innerHTML = _bn[i].innerHTML;
+    }
+  } else cont.innerHTML = _html;
 }
 
 // ── Render lista ──────────────────────────────────────────────────────────────
@@ -373,7 +397,7 @@ function renderRepoCard(item) {
 
       <!-- Top: categoría + badges nuevo/editado -->
       <div class="repo-card__top">
-        <span class="repo-cat-badge" style="background:${cat.bg};color:${cat.color}">${cat.emoji} ${cat.label}</span>
+        <span class="repo-cat-badge" style="background:${cat.bg};color:${cat.color}">${_repoSvg(REPO_CATS[item.categoria] ? item.categoria : (item.categoria === 'manual' ? 'convenios' : 'actualizacion'), 13)} ${cat.label}</span>
         <div class="repo-card__top-badges">
           ${esNuevo   ? '<span class="repo-badge-nuevo">Nuevo</span>'   : ''}
           ${esEditado ? '<span class="repo-badge-editado">Editado</span>' : ''}
@@ -436,6 +460,9 @@ function filtRepo(btn, cat) {
   repoFiltro = cat;
   _renderRepoChips();
   renderRepoList();
+  // Animación suave de las tarjetas al cambiar de filtro
+  const _l = document.getElementById('repo-list');
+  if (_l) { _l.classList.remove('rd-filtro-in'); void _l.offsetWidth; _l.classList.add('rd-filtro-in'); }
 }
 
 function buscarRepo(texto) {

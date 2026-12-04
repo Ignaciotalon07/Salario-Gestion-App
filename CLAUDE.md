@@ -539,6 +539,17 @@ Eso es todo. No hay más pasos.
 
 No hay nada que instalar (sin `npm install`).
 
+## Rediseño visual (dic 2026, EN CURSO)
+
+Se rediseña toda la app del equipo (marco único con degradé, barra lateral tipo píldora, cards translúcidas, encabezados unificados). Es una CAPA que se carga después de `styles.css`:
+- `gestion/css/rediseno.css` (tokens claro/oscuro, marco, barra lateral, Panel general) y `gestion/js/rediseno.js` (partes nuevas del Panel: dona de Autonomía que rota, barras por cliente, anillos de avance de implementaciones).
+- Se activa con la clase `rd` en `<html>` (la pone un script en el `<head>` solo en escritorio ≥ 901 px). Apagar: `rdActivar(false)` en la consola (o `localStorage.setItem('salario.rd','0')`) y recargar.
+- Las variables viejas (`--surface`, `--text`, `--accent`…) se remapean dentro de `html.rd`, así que las secciones sin rediseñar ya heredan la paleta. `--accent` pasó a naranja.
+- Mockups aprobados de TODAS las secciones: `docs/rediseno/mockups/*.html` (usan íconos Tabler solo en el mockup; en la app real se usa SVG inline, sin librerías).
+- Reglas del usuario: un solo fondo (el marco), sin resplandor naranja fuerte, cards/botones translúcidos, campanita y usuario SOLO en el Panel general, solo escritorio por ahora (tablet/mobile después).
+- **TEMAS (dic 2026)**: 4 opciones en Configuración → Apariencia: **Claro** (paleta nueva arena `#D9C3AB` / negro / naranja `#E85002` / rojo `#C10801`; `data-theme="claro"`), **Oscuro** (`dark`), **Vidrio** (el agua/vidrio de antes; `vidrio`) y **Automático** (según el sistema: oscuro o claro). `aplicarTema()`/`setTemaResuelto()` en ui.js; un valor viejo `light` equivale a `claro`. Las reglas `html.rd:not([data-theme="dark"])` aplican a Claro Y Vidrio; lo propio de Claro va con `html.rd[data-theme="claro"]` (bloque al final de rediseno.css, pisa tokens y vidrio). Novedades y Mi perfil (paneles laterales) quedan como estaban en Claro.
+- HECHO (paso 1): base + barra lateral + Panel general. PENDIENTE (de a una sección, con prueba en el navegador entre cada una): Clientes y detalle, Implementación (inicio, detalle, Disponibilidad, Proyectos), Pendientes, Equipo (3 pestañas), Repositorio, Consultas, Reportes, Base de soluciones, Alertas (estilo notificaciones iOS, una columna), Configuración (menú + panel), Soporte (Por registrar).
+
 ## Notas recientes (nov 2026)
 
 - **IA por cliente** (HECHO, cerrado por el momento): botón "✨ Preguntale a la IA" en el detalle de cliente y en Implementación (`gestion/js/cliente-ia.js`, Edge Function `cliente-ia`, Verify JWT activado, usa el token del usuario → RLS). Recibe TODA la info del cliente (ficha, consultas, pendientes con notas, Salario actual/histórico, implementación con notas, proyectos, documentos; nunca las claves de conexiones). Los números se calculan en código; la IA solo redacta. La charla vive en memoria: cerrar el panel la conserva; se borra con "Nueva charla", al volver a la lista, al cambiar de cliente, tras 30 min sin uso o al recargar. Detalle acotado a las 200 consultas y 100 pendientes más recientes (los totales usan 24 meses). Por ahora la usan solo los asesores del equipo.

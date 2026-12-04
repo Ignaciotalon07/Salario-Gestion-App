@@ -242,7 +242,7 @@ function renderClienteCard(c) {
           <div class="av av-lg av-${c.tipo}">${escapeHtml(c.iniciales)}</div>
           <div style="min-width:0;flex:1">
             <div class="cli-card__name">${escapeHtml(c.nombre)}
-              <span class="tipo-tag tipo-${c.tipo}" style="font-size:9px;vertical-align:middle">${tipoLabel}</span>
+              <span class="tipo-tag tipo-${c.tipo}" style="font-size:calc(9px*var(--fs,1));vertical-align:middle">${tipoLabel}</span>
             </div>
             <div class="cli-card__meta">${areaTexto} &middot; ${escapeHtml(c.asesor)}</div>
           </div>
@@ -289,7 +289,7 @@ function renderClienteCard(c) {
 
       <!-- Footer: botones — stopPropagation para no abrir el detalle al clickearlos -->
       <div class="cli-card__footer" onclick="event.stopPropagation()">
-        <button class="btn-sm btn-primary" style="font-size:12px"
+        <button class="btn-sm btn-primary" style="font-size:calc(12px*var(--fs,1))"
           onclick="irARegistrarConsulta('${escapeHtml(c.nombre)}')">
           + Consulta
         </button>
@@ -489,6 +489,9 @@ function filtAct(btn, val) {
   btn.classList.add('active');
   areaFilter = val;
   renderClientes();
+  // Animación suave de las cards al cambiar de filtro
+  const _c = document.getElementById('client-cards');
+  if (_c) { _c.classList.remove('rd-filtro-in'); void _c.offsetWidth; _c.classList.add('rd-filtro-in'); }
 }
 
 function filtAut(val) { autFilter  = val; renderClientes(); }

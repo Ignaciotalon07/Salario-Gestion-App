@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,300;9..144,400&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="portal/css/portal.css?v=20261130zzx" />
+  <link rel="stylesheet" href="portal/css/portal.css?v=20261201f" />
   <script>
     // Tema guardado (se aplica antes de dibujar para que no parpadee)
     try { if (localStorage.getItem('portal-tema') === 'oscuro') document.documentElement.setAttribute('data-theme', 'dark'); } catch (e) {}
@@ -58,6 +58,7 @@
   <button class="snav-s s-sop on" type="button" data-stab="registros" title="Registros"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg><span>Registros</span></button>
   <button class="snav-s s-sop" type="button" data-stab="metricas" title="Métricas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Métricas</span></button>
   <button class="snav-s s-sop" type="button" data-stab="empresas" title="Empresas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21V7l8-4v18M21 21V11l-10-3M7 9h2M7 13h2M7 17h2M15 14h2M15 18h2"/></svg><span>Empresas</span></button>
+  <button class="snav-s s-sop" type="button" data-stab="docs" title="Documentos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg><span>Documentos</span></button>
 </div></div>
 
 
@@ -359,26 +360,33 @@
     </div>
     <div class="ay-acc">
       <button class="ay-a" type="button" id="ay-chat"><span class="ay-ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 01-11.6 7.1L4 20l1-4.6A8 8 0 1121 12z"/></svg></span><span><b>Chatear con nosotros</b><small>Hablá con el equipo por WhatsApp</small></span></button>
-      <button class="ay-a" type="button" data-ir="reunion"><span class="ay-ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18"/></svg></span><span><b>Mi reunión de inicio</b><small>Ver o cambiar los horarios</small></span></button>
+      <button class="ay-a" id="ay-reunion" type="button" data-ir="reunion"><span class="ay-ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18"/></svg></span><span><b>Mi reunión de inicio</b><small>Ver o cambiar los horarios</small></span></button>
       <button class="ay-a" type="button" data-ir="docs"><span class="ay-ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8z"/><path d="M14 3v5h5"/></svg></span><span><b>Mis documentos</b><small>Archivos que subiste y material nuestro</small></span></button>
+      <button class="ay-a" id="ay-util" type="button" data-ir="consultas"><span class="ay-ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 01-2 2H6a2 2 0 01-2-2V5a2 2 0 012-2h9"/></svg></span><span><b id="ay-util-t">Mis registros</b><small id="ay-util-s">Tus consultas anteriores</small></span></button>
     </div>
     <div class="ay-cols">
       <div class="ay-faq">
         <h2>Preguntas frecuentes</h2>
-        <details class="ay-q"><summary><span class="ay-n">01</span><span class="ay-qt">¿Cuánto dura la implementación?</span><i></i></summary><p>Depende del tamaño de tu empresa. Al arrancar te mostramos la fecha estimada de fin y la vamos actualizando en cada tarea.</p></details>
-        <details class="ay-q"><summary><span class="ay-n">02</span><span class="ay-qt">¿Qué datos necesito tener a mano?</span><i></i></summary><p>Los datos de tus empresas, un PDF de liquidación reciente y, si tenés, tu Excel de control.</p></details>
-        <details class="ay-q"><summary><span class="ay-n">03</span><span class="ay-qt">¿Qué hago si no sé responder algo del relevamiento?</span><i></i></summary><p>Usá “Omitir” y contanos el motivo (por ejemplo, “lo tiene que confirmar el estudio contable”). Lo vemos juntos en la reunión de inicio.</p></details>
-        <details class="ay-q"><summary><span class="ay-n">04</span><span class="ay-qt">¿Puedo cambiar algo después de enviarlo?</span><i></i></summary><p>Sí, hasta la reunión de inicio podés corregir tus datos. Después, avisanos desde Dudas y notas para que lo actualicemos.</p></details>
-        <details class="ay-q"><summary><span class="ay-n">05</span><span class="ay-qt">¿Cómo se crean los accesos de mi equipo?</span><i></i></summary><p>Con los nombres que cargás, nuestro equipo de programación crea cada usuario con su clave y te avisamos.</p></details>
+        <details class="ay-q ay-impl"><summary><span class="ay-n">01</span><span class="ay-qt">¿Cuánto dura la implementación?</span><i></i></summary><p>Depende del tamaño de tu empresa. Al arrancar te mostramos la fecha estimada de fin y la vamos actualizando en cada tarea.</p></details>
+        <details class="ay-q ay-impl"><summary><span class="ay-n">02</span><span class="ay-qt">¿Qué datos necesito tener a mano?</span><i></i></summary><p>Los datos de tus empresas, un PDF de liquidación reciente y, si tenés, tu Excel de control.</p></details>
+        <details class="ay-q ay-impl"><summary><span class="ay-n">03</span><span class="ay-qt">¿Qué hago si no sé responder algo del relevamiento?</span><i></i></summary><p>Usá “Omitir” y contanos el motivo (por ejemplo, “lo tiene que confirmar el estudio contable”). Lo vemos juntos en la reunión de inicio.</p></details>
+        <details class="ay-q ay-impl"><summary><span class="ay-n">04</span><span class="ay-qt">¿Puedo cambiar algo después de enviarlo?</span><i></i></summary><p>Sí, hasta la reunión de inicio podés corregir tus datos. Después, avisanos desde Dudas y notas para que lo actualicemos.</p></details>
+        <details class="ay-q ay-impl"><summary><span class="ay-n">05</span><span class="ay-qt">¿Cómo se crean los accesos de mi equipo?</span><i></i></summary><p>Con los nombres que cargás, nuestro equipo de programación crea cada usuario con su clave y te avisamos.</p></details>
+        <details class="ay-q ay-sop"><summary><span class="ay-n">00</span><span class="ay-qt">¿Cómo hago una consulta?</span><i></i></summary><p>Escribinos por WhatsApp desde “Chatear con nosotros”. Cada consulta que resolvemos queda registrada y la ves en Mis registros.</p></details>
+        <details class="ay-q ay-sop"><summary><span class="ay-n">00</span><span class="ay-qt">¿Dónde veo mis consultas anteriores?</span><i></i></summary><p>En Mis registros → Registros. Podés buscar, filtrar por mes y abrir cada consulta para ver el detalle y cómo se resolvió.</p></details>
+        <details class="ay-q ay-sop"><summary><span class="ay-n">00</span><span class="ay-qt">¿Qué significa que una consulta es “repetida”?</span><i></i></summary><p>Que ya habías consultado sobre el mismo tema antes. En Métricas ves cuáles se repiten, para que podamos ayudarte con una capacitación.</p></details>
+        <details class="ay-q ay-sop"><summary><span class="ay-n">00</span><span class="ay-qt">¿Dónde veo mis empresas y sus legajos?</span><i></i></summary><p>En Mis registros → Empresas. Se cargan solas desde Salario y ves cuántos legajos tiene cada una y cómo cambió mes a mes. Si falta alguna, avisanos.</p></details>
+        <details class="ay-q ay-sop"><summary><span class="ay-n">00</span><span class="ay-qt">¿Cuánto tiempo de soporte usé?</span><i></i></summary><p>En Mis registros → Métricas ves el tiempo acumulado, el del mes y la diferencia con el mes anterior.</p></details>
+        <details class="ay-q ay-sop"><summary><span class="ay-n">00</span><span class="ay-qt">¿Puedo enviarles archivos o capturas?</span><i></i></summary><p>Sí. Subilos en Mis documentos o mandalos por el chat de WhatsApp junto con tu consulta.</p></details>
         <div class="ay-nada" id="ay-nada" hidden>No encontramos nada con esa búsqueda. Escribinos y te ayudamos.</div>
       </div>
       <aside class="ay-eq">
         <div class="ay-av">SG</div>
-        <h3>Equipo de implementación</h3>
+        <h3 id="ay-eq-t">Equipo de implementación</h3>
         <p>Salario Gestión</p>
         <ul>
           <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Lunes a viernes de 09:00 a 17:00</li>
-          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 01-11.6 7.1L4 20l1-4.6A8 8 0 1121 12z"/></svg>Las dudas de una tarea quedan registradas en “Dudas y notas”</li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 01-11.6 7.1L4 20l1-4.6A8 8 0 1121 12z"/></svg><span id="ay-eq-l">Las dudas de una tarea quedan registradas en “Dudas y notas”</span></li>
         </ul>
         <button class="btn" type="button" id="ay-chat2">Escribinos ahora</button>
       </aside>
@@ -443,6 +451,7 @@
     <div id="s-error" class="msg-error" hidden></div>
     <div class="tipo-grid" id="s-tipos"></div>
     <div class="tip" id="s-ayuda" style="margin:12px 0 0"></div>
+    <div id="s-emp-sop" hidden><label for="s-emp-q">¿Para qué empresa es?</label><input id="s-emp-q" list="s-emp-dl" autocomplete="off" placeholder="Escribí para buscar la empresa…" /><datalist id="s-emp-dl"></datalist></div>
     <div id="s-emp-w" hidden><label for="s-emp">Empresa</label><select id="s-emp"></select></div>
     <label for="s-file">Archivos</label>
     <input type="file" id="s-file" multiple />
@@ -459,17 +468,17 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="compartido/config.js"></script>
 <script src="compartido/portal-listas.js?v=1"></script>
-<script src="portal/js/base.js?v=20261130u"></script>
+<script src="portal/js/base.js?v=20261201d"></script>
 <script src="portal/js/empresa-datos.js?v=20261129k"></script>
 <script src="portal/js/archivos.js?v=20261120q"></script>
 <script src="portal/js/preparacion.js?v=20261129a"></script>
 <script src="portal/js/implementacion.js?v=20261120w"></script>
 <script src="portal/js/relevamiento.js?v=20261126i"></script>
-<script src="portal/js/documentos.js?v=20261130f"></script>
-<script src="portal/js/reunion.js?v=20261130b"></script>
+<script src="portal/js/documentos.js?v=20261201g"></script>
+<script src="portal/js/reunion.js?v=20261201c"></script>
 <script src="portal/js/implementacion-pre.js?v=20261130e"></script>
 <script src="portal/js/mi-empresa.js?v=20261130zp"></script>
-<script src="portal/js/consultas.js?v=20261122e"></script>
+<script src="portal/js/consultas.js?v=20261201c"></script>
 <script src="portal/js/arranque.js?v=20261120q"></script>
 </body>
 </html>

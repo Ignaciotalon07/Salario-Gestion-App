@@ -1,0 +1,81 @@
+/* ═════════ LOGIN (arena clásico) — Equipo y Clientes ═════════
+   Diseño aprobado: "Login 1 - Arena clasico". Todas las clases llevan prefijo lg- para no chocar con la app. */
+#login-overlay { display: none; position: fixed; inset: 0; z-index: 9999; background: #000; overflow: auto; align-items: stretch; }
+#login-overlay, #login-overlay * { box-sizing: border-box; }
+#login-overlay .lg-page { font-family: 'DM Sans', system-ui, sans-serif; color: #F4EFE9; -webkit-font-smoothing: antialiased; width: 100%; }
+#login-overlay .lg-page button, #login-overlay .lg-page input { font-family: inherit; }
+#login-overlay .lg-error { display: none; background: rgba(142,20,13,.14); color: #8E140D; border: 1px solid rgba(142,20,13,.3); border-radius: 12px; padding: 10px 14px; font-size: 13px; margin-bottom: 10px; }
+
+.lg-page{min-height:100vh;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(420px,1fr);gap:12px;padding:12px;position:relative;overflow:hidden}
+.lg-glow{position:absolute;border-radius:50%;filter:blur(10px);pointer-events:none;transition:opacity .9s ease,transform 1.2s cubic-bezier(.22,1,.36,1)}
+.lg-left{position:relative;z-index:1;display:flex;flex-direction:column;padding:48px 48px 36px}
+.lg-brand{display:flex;align-items:center;gap:12px}
+.lg-brand b{display:block;font-size:16px;font-weight:700;letter-spacing:-.01em}
+.lg-brand small{display:block;font-size:12px;color:#A99E94;margin-top:2px}
+.lg-hero{margin-top:auto;margin-bottom:auto;max-width:620px}
+.lg-hero h1{font-family:'Instrument Serif',Georgia,serif;font-weight:400;font-size:clamp(52px,6.4vw,92px);line-height:.98;letter-spacing:-.02em;margin:0}
+.lg-hero h1 em{color:#D9C4AA}
+.lg-hero p{font-size:15px;line-height:1.6;color:#C9C0B7;max-width:440px;margin:24px 0 28px}
+.lg-chips{display:flex;flex-wrap:wrap;gap:10px}
+.lg-chips span{font-size:13px;font-weight:500;border:1px solid rgba(255,255,255,.28);border-radius:999px;padding:9px 16px;background:rgba(0,0,0,.25)}
+.lg-foot{font-size:12px;color:#8F857C}
+.lg-right{position:relative;z-index:1;border-radius:32px;display:flex;align-items:center;justify-content:center;padding:48px 32px}
+.lg-form{width:100%;max-width:380px}
+.lg-seg{position:relative;display:grid;grid-template-columns:1fr 1fr;border-radius:999px;padding:4px;margin-bottom:34px}
+.lg-seg button{position:relative;z-index:1;height:40px;border:0;background:transparent;font:600 14px 'DM Sans',sans-serif;cursor:pointer;border-radius:999px;transition:color .35s ease}
+.lg-thumb{position:absolute;top:4px;bottom:4px;left:4px;width:calc(50% - 4px);border-radius:999px;transition:transform .55s cubic-bezier(.68,-0.35,.27,1.35)}
+#login-overlay[data-mode=clientes] .lg-thumb{transform:translateX(100%)}
+.lg-thumb.lg-squish{animation:lg-squish .55s cubic-bezier(.68,-0.35,.27,1.35)}
+@keyframes lg-squish{0%{scale:1 1}40%{scale:1.12 .86}100%{scale:1 1}}
+.lg-eyebrow{font-size:11px;font-weight:700;letter-spacing:.16em;margin:0 0 10px}
+.lg-form h2{font-family:'Newsreader',Georgia,serif;font-weight:500;font-size:36px;line-height:1.12;letter-spacing:-.01em;margin:0 0 10px;min-height:2.24em}
+.lg-sub{font-size:14px;line-height:1.55;margin:0 0 26px;min-height:3.1em}
+.lg-field{display:block;margin-bottom:12px}
+.lg-field span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.lg-field input{width:100%;height:50px;border-radius:14px;padding:0 16px;font:400 14px 'DM Sans',sans-serif;outline:none;transition:box-shadow .2s ease,border-color .2s ease}
+.lg-cta{width:100%;height:52px;border:0;border-radius:14px;font:700 15px 'DM Sans',sans-serif;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px;margin-top:6px;transition:transform .15s ease}
+.lg-cta:active{transform:scale(.98)}
+.lg-cta .lg-arrow{display:inline-block;transition:transform .25s ease}
+.lg-cta:hover .lg-arrow{transform:translateX(4px)}
+.lg-or{display:flex;align-items:center;gap:12px;font-size:11px;letter-spacing:.14em;margin:22px 0}
+.lg-or::before,.lg-or::after{content:"";flex:1;height:1px}
+.lg-google{width:100%;height:50px;border-radius:14px;font:500 15px 'DM Sans',sans-serif;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px}
+/* swap animation */
+.lg-swap{transition:opacity .28s ease,transform .38s cubic-bezier(.22,1,.36,1),filter .28s ease}
+.lg-swap.lg-out{opacity:0;transform:translateY(-10px);filter:blur(4px)}
+.lg-swap.lg-in{opacity:0;transform:translateY(12px);filter:blur(4px);transition:none}
+@media (max-width:900px){.lg-page{grid-template-columns:1fr}.lg-left{padding:32px 24px}.lg-hero{margin:72px 0 40px}.lg-right{padding:40px 22px}}
+@media (prefers-reduced-motion:reduce){*{transition-duration:.01ms!important;animation:none!important}}
+
+.lg-right{background:#D9C4AA;color:#0B0B0B}
+.lg-seg{background:#C3AE96}.lg-seg button{color:#4A3F35}.lg-seg button[aria-pressed=true]{color:#fff}.lg-thumb{background:#0B0B0B}
+.lg-eyebrow{color:#8E140D}.lg-sub{color:#4A3F35}
+.lg-field input{background:#EFE7DF;border:1px solid transparent;color:#0B0B0B}.lg-field input::placeholder{color:#6E6155}
+.lg-field input:focus{border-color:#0B0B0B;box-shadow:0 0 0 4px rgba(11,11,11,.08)}
+.lg-cta{background:#0B0B0B;color:#fff}
+.lg-or{color:#6E6155}.lg-or::before,.lg-or::after{background:#B8A38B}
+.lg-google{background:#EFE7DF;border:0;color:#0B0B0B}
+.lg-g-cl{opacity:1}.lg-g-eq{opacity:0;transform:translate(60px,40px) scale(.9)}
+#login-overlay[data-mode=equipo] .lg-g-cl{opacity:0;transform:translate(-40px,30px) scale(.9)}
+#login-overlay[data-mode=equipo] .lg-g-eq{opacity:1;transform:none}
+/* Más aire en el texto de la izquierda */
+#login-overlay .lg-hero h1 { margin: 0; }
+#login-overlay .lg-hero p { margin: 28px 0 32px; }
+#login-overlay .lg-foot { margin: 0; }
+/* Marca: isologotipo de Salario Gestión y título un poco más grande */
+#login-overlay .lg-brand { gap: 14px; }
+#login-overlay .lg-brand__logo { width: 46px; height: 46px; object-fit: contain; flex: none; }
+#login-overlay .lg-brand b { font-size: 21px; }
+#login-overlay .lg-brand small { font-size: 12.5px; }
+#login-overlay .lg-brand { gap: 11px; }
+#login-overlay .lg-brand__logo { width: 36px; height: 36px; }
+#login-overlay .lg-brand b { font-size: 17px; }
+#login-overlay .lg-brand small { font-size: 12px; }
+/* Brillos: Equipo = rojo desde abajo a la izquierda · Clientes = naranja desde arriba a la derecha.
+   Al cambiar solo se funden (no se mueven). */
+#login-overlay .lg-g-eq { opacity: 1; transform: none; }
+#login-overlay .lg-g-cl { opacity: 0; transform: none; }
+#login-overlay[data-mode=equipo] .lg-g-eq { opacity: 1; transform: none; }
+#login-overlay[data-mode=equipo] .lg-g-cl { opacity: 0; transform: none; }
+#login-overlay[data-mode=clientes] .lg-g-cl { opacity: 1; transform: none; }
+#login-overlay[data-mode=clientes] .lg-g-eq { opacity: 0; transform: none; }

@@ -39,7 +39,7 @@ async function initClienteDocs() {
   }
   _docsSuscribir();
   // Si ya hay un cliente abierto, refrescar para que aparezca el contador
-  if (window._implClienteAbierto && typeof renderImplementacion === 'function') renderImplementacion();
+  _docsRefrescar();
 }
 
 function _docsAgregarLocal(row) {
@@ -64,14 +64,26 @@ function _docsSuscribir() {
       if (eventType === 'DELETE') { _docsQuitarLocal(o.id); }
       else { _docsAgregarLocal(n); clienteId = n.cliente_id; }
       // Redibujar solo si está abierto el detalle (el contador de la pestaña cambia)
-      if (window._implClienteAbierto && typeof renderImplementacion === 'function'
-          && (clienteId === null || clienteId === window._implClienteAbierto)) {
-        renderImplementacion();
-      }
+      _docsRefrescar(clienteId);
     }).subscribe();
 }
 
 // ────────── Helpers ──────────
+
+// Los documentos se ven en dos lugares: Implementación (clientes en implementación) y la pestaña
+// "Documentos" del detalle de cliente (clientes de soporte). Redibuja el que esté abierto.
+function _docsRefrescar(clienteId) {
+  const det = document.getElementById('cliente-detalle');
+  if (det && det.classList.contains('active') && typeof _detalleClienteId !== 'undefined' && _detalleClienteId
+      && (!clienteId || clienteId === _detalleClienteId)) {
+    renderDetalleCliente(_detalleClienteId);
+    return;
+  }
+  if (window._implClienteAbierto && typeof renderImplementacion === 'function'
+      && (!clienteId || clienteId === window._implClienteAbierto)) {
+    renderImplementacion();
+  }
+}
 
 function _docEsc(str) {
   return String(str == null ? '' : str)
@@ -119,6 +131,10 @@ const DOCS_CATS = {
   formulas:    { label: 'Excel de fórmulas',     ico: '🧮', tag: 'Fórmulas' },
   empleados:   { label: 'Planilla de empleados', ico: '👥', tag: 'Empleados' },
   explicativo: { label: 'Word explicativo',      ico: '📝', tag: 'Explicativo' },
+  plan_cuentas:{ label: 'Plan de cuentas',       ico: '📒', tag: 'Plan de cuentas' },
+  asientos:    { label: 'Asientos contables',    ico: '🧾', tag: 'Asientos' },
+  bancos:      { label: 'Bancos',                ico: '🏦', tag: 'Bancos' },
+  ganancias:   { label: 'Ganancias',             ico: '📑', tag: 'Ganancias' },
   otro:        { label: 'Otro documento',        ico: '📁', tag: '' },
 };
 
@@ -132,6 +148,10 @@ const DOCS_TIPOS = {
   formulas:    { label: '🧮 Fórmulas' },
   empleados:   { label: '👥 Empleados' },
   explicativo: { label: '📝 Explicativos' },
+  plan_cuentas:{ label: '📒 Plan de cuentas' },
+  asientos:    { label: '🧾 Asientos' },
+  bancos:      { label: '🏦 Bancos' },
+  ganancias:   { label: '📑 Ganancias' },
   pdf:    { label: '📄 PDF' },
   excel:  { label: '📊 Excel' },
   word:   { label: '📝 Word' },
@@ -181,6 +201,28 @@ function _docsEmpresasDe(clienteId) {
   return Object.keys(m).sort((a, b) => a.localeCompare(b, 'es')).map(n => ({ nombre: n, cant: m[n] }));
 }
 
+// Empresas que el cliente tiene en Salario (llegan por la API), sin la cantidad de empleados pegada al nombre
+function _docsEmpresasSalario(clienteId) {
+  try {
+    const c = (typeof clientes !== 'undefined' ? clientes : []).find(x => String(x.id) === String(clienteId));
+    if (!c || typeof _datosSalarioCliente !== 'function') return [];
+    const lista = _datosSalarioCliente(c).empresas || [];
+    return lista.map(it => {
+      const t = typeof it === 'string' ? it : (it.nombre || it.razon_social || '');
+      return (typeof _salEmpresa === 'function' ? _salEmpresa(t).nombre : t).trim();
+    }).filter(Boolean);
+  } catch (e) { return []; }
+}
+
+// Para el desplegable: las de Salario + las ya usadas en documentos (sin repetir), ordenadas
+function _docsEmpresasOpciones(clienteId) {
+  const vistos = new Set(), out = [];
+  [..._docsEmpresasSalario(clienteId), ..._docsEmpresasDe(clienteId).map(e => e.nombre)].forEach(n => {
+    const k = _docNorm(n); if (k && !vistos.has(k)) { vistos.add(k); out.push(n); }
+  });
+  return out.sort((a, b) => a.localeCompare(b, 'es'));
+}
+
 function _docsDatalist(clienteId) {
   return `<datalist id="docs-emp-lista">${_docsEmpresasDe(clienteId).map(e => `<option value="${_docEsc(e.nombre)}">`).join('')}</datalist>`;
 }
@@ -188,10 +230,10 @@ function _docsDatalist(clienteId) {
 // Campo "Empresa": desplegable con las empresas ya cargadas + "Nueva empresa…".
 // El <input id> (oculto salvo en "Nueva") siempre guarda el valor final, así que se lee con .value.
 function _docsCampoEmpresa(clienteId, valor, id) {
-  const emps = _docsEmpresasDe(clienteId).map(e => e.nombre);
+  const emps = _docsEmpresasOpciones(clienteId);
   valor = (valor || '').trim();
   const esNueva = valor && !emps.includes(valor);
-  return `<label style="font-size:12px;font-weight:600;color:var(--text2)">Empresa (opcional)</label>
+  return `<label style="font-size:calc(12px*var(--fs,1));font-weight:600;color:var(--text2)">Empresa (opcional)</label>
     <select class="docs-emp-sel" id="${id}-sel" onchange="docsEmpresaSel('${id}')" style="width:100%;margin:4px 0 6px">
       <option value="">Sin empresa</option>
       ${emps.map(n => `<option value="${_docEsc(n)}" ${n === valor ? 'selected' : ''}>${_docEsc(n)}</option>`).join('')}
@@ -246,6 +288,28 @@ function _docsGruposHtml(lista) {
   }).join('');
 }
 
+// Lista agrupada por empresa: cada empresa es un desplegable con sus archivos (puede haber 40 o más).
+// Los que no tienen empresa van arriba, como "General". Con muchas empresas arrancan cerrados.
+const DOCS_GENERAL = 'General (todas las empresas)';
+function _docsPorEmpresaHtml(lista, hayFiltro) {
+  const grupos = {};
+  lista.forEach(d => { const n = _docEmp(d) || DOCS_GENERAL; (grupos[n] = grupos[n] || []).push(d); });
+  const nombres = Object.keys(grupos).sort((x, y) => x === DOCS_GENERAL ? -1 : y === DOCS_GENERAL ? 1 : x.localeCompare(y, 'es'));
+  const abierto = hayFiltro || nombres.length <= 5;
+  const orden = Object.keys(DOCS_TIPOS).filter(k => k !== 'todos');
+  const ini = n => String(n).trim().split(/\s+/).slice(0, 2).map(p => p[0]).join('').toUpperCase() || '?';
+  return nombres.map(n => {
+    const items = grupos[n].slice().sort((a, b) => orden.indexOf(_docTipo(a)) - orden.indexOf(_docTipo(b)));
+    const delCli = items.filter(d => d.origen === 'cliente').length;
+    return `<details class="docs-emp" ${abierto ? 'open' : ''}>
+      <summary><span class="docs-emp__ini">${_docEsc(ini(n))}</span><span class="docs-emp__n">${_docEsc(n)}</span>
+        ${delCli ? `<span class="docs-emp__cli" title="Archivos que subió el cliente desde el portal">📥 ${delCli} del cliente</span>` : ''}
+        <span class="docs-emp__c">${items.length} ${items.length === 1 ? 'archivo' : 'archivos'}</span></summary>
+      <div class="docs-grid">${items.map(_renderDocCard).join('')}</div>
+    </details>`;
+  }).join('');
+}
+
 // Solo la lista de archivos (para refrescarla al tipear sin perder el foco del buscador).
 // Va en DOS bloques bien separados: lo que subió el cliente desde la app de Clientes (origen
 // 'cliente') y lo que subimos nosotros. Dentro de cada bloque, separado por tipo de archivo.
@@ -259,6 +323,8 @@ function _docsListaHtml(clienteId) {
       ? 'Todavía no hay documentos de este cliente.<br>Subí los archivos que te pasen por WhatsApp.'
       : hayBusqueda ? 'No se encontró ningún archivo con esa búsqueda.' : 'No hay archivos de este tipo.'}</div>`;
   }
+  // Todo agrupado por empresa (un desplegable por cada una), como en el portal — para clientes de soporte y de implementación
+  return _docsPorEmpresaHtml(lista, hayFiltro);
   const delCliente = lista.filter(d => d.origen === 'cliente');
   const delEquipo  = lista.filter(d => d.origen !== 'cliente');
   const bloque = (cls, titulo, sub, items, vacio) => (!items.length && hayFiltro) ? '' : `
@@ -290,7 +356,18 @@ function renderDocumentosCliente(c) {
   const emps = _docsEmpresasDe(c.id);
   const fe = window._docsEmpresa[c.id] || '';
   const sinEmp = todos.filter(d => !_docEmp(d)).length;
-  const chipsEmp = emps.length === 0 ? '' : `
+  // Clientes de soporte: ya se ve separado por empresa, no hace falta el filtro
+  const esSoporte = true;   // ya se ve separado por empresa en todos los clientes
+  if (esSoporte) window._docsEmpresa[c.id] = '';
+  const chipsEmp = (esSoporte || emps.length === 0) ? '' : emps.length > 8 ? `
+    <div class="docs-filtros docs-filtros--emp">
+      <span class="docs-filtros__lbl">🏢 Empresa</span>
+      <select class="docs-emp-sel" onchange="docsSetEmpresa('${c.id}', this.value)" style="max-width:360px">
+        <option value="" ${fe === '' ? 'selected' : ''}>Todas las empresas</option>
+        ${emps.map(e => `<option value="${_docEsc(e.nombre)}" ${fe === e.nombre ? 'selected' : ''}>${_docEsc(e.nombre)} (${e.cant})</option>`).join('')}
+        ${sinEmp ? `<option value="__sin" ${fe === '__sin' ? 'selected' : ''}>Sin empresa (${sinEmp})</option>` : ''}
+      </select>
+    </div>` : `
     <div class="docs-filtros docs-filtros--emp">
       <span class="docs-filtros__lbl">🏢 Empresa</span>
       <button class="filter-chip ${fe === '' ? 'active' : ''}" onclick="docsSetEmpresa('${c.id}','')">Todas</button>
@@ -350,7 +427,7 @@ async function docsToggleVisible(id) {
   if (error) { toast('No se pudo cambiar: ' + (error.message || error)); return; }
   d.visible_cliente = nuevo;
   toast(nuevo ? 'Ahora el cliente lo ve en su app' : 'El cliente ya no lo ve');
-  renderImplementacion();
+  _docsRefrescar();
 }
 
 function _renderDocCard(d) {
@@ -431,7 +508,8 @@ function docsPostRender() {
 // Miniaturas de imágenes (asincrónico): se piden las URLs firmadas y se
 // pintan directo en el DOM, sin redibujar toda la pantalla.
 async function _docsCargarThumbs() {
-  const cid = window._implClienteAbierto;
+  const panel = document.getElementById('docs-panel');
+  const cid = panel ? panel.dataset.clienteId : window._implClienteAbierto;
   if (!cid) return;
   for (const d of (clienteDocs[cid] || [])) {
     if (!_docEsImagen(d) || _docsThumbs[d.id]) continue;
@@ -453,7 +531,7 @@ async function _docsCargarThumbs() {
 
 function docsSetEmpresa(clienteId, emp) {
   window._docsEmpresa[clienteId] = emp;
-  renderImplementacion();
+  _docsRefrescar();
 }
 
 // Modal para asignar / cambiar la empresa de un documento ya subido
@@ -468,9 +546,9 @@ function docsEditarEmpresa(id) {
   overlay.innerHTML = `<div class="kb-modal-sheet" onclick="event.stopPropagation()" style="max-width:420px">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
       <div class="card-title" style="margin:0">🏢 Empresa del documento</div>
-      <button onclick="document.getElementById('docs-emp-overlay').remove()" style="background:none;border:none;font-size:22px;color:var(--text3);cursor:pointer;line-height:1">✕</button>
+      <button onclick="document.getElementById('docs-emp-overlay').remove()" style="background:none;border:none;font-size:calc(22px*var(--fs,1));color:var(--text3);cursor:pointer;line-height:1">✕</button>
     </div>
-    <div style="font-size:12.5px;color:var(--text3);margin-bottom:14px;overflow-wrap:anywhere">${_docEsc(d.nombre)}</div>
+    <div style="font-size:calc(12.5px*var(--fs,1));color:var(--text3);margin-bottom:14px;overflow-wrap:anywhere">${_docEsc(d.nombre)}</div>
     ${_docsCampoEmpresa(d.cliente_id, _docEmp(d), 'docs-emp-input')}
     <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:16px">
       <button class="btn-secondary" onclick="document.getElementById('docs-emp-overlay').remove()">Cancelar</button>
@@ -491,7 +569,7 @@ async function docsGuardarEmpresa(id) {
     d.empresa = val || null;
     window._docsUltEmpresa[d.cliente_id] = val;
     const o = document.getElementById('docs-emp-overlay'); if (o) o.remove();
-    renderImplementacion();
+    _docsRefrescar();
     toast(val ? 'Empresa asignada ✓' : 'Empresa quitada.');
   } catch (e) {
     console.error('Error guardando empresa', e);
@@ -501,7 +579,7 @@ async function docsGuardarEmpresa(id) {
 
 function docsSetFiltro(clienteId, tipo) {
   window._docsFiltro[clienteId] = tipo;
-  renderImplementacion();
+  _docsRefrescar();
 }
 
 // Buscador: solo refresca la lista (no toda la pantalla) para no perder el foco al tipear
@@ -589,9 +667,9 @@ function _docsRenderTipo() {
   body.innerHTML = `
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
       <div class="card-title" style="margin:0">¿Qué estás subiendo?</div>
-      <button onclick="cerrarDocsTipo()" style="background:none;border:none;font-size:22px;color:var(--text3);cursor:pointer;line-height:1">✕</button>
+      <button onclick="cerrarDocsTipo()" style="background:none;border:none;font-size:calc(22px*var(--fs,1));color:var(--text3);cursor:pointer;line-height:1">✕</button>
     </div>
-    <div style="font-size:12.5px;color:var(--text3);margin-bottom:14px;overflow-wrap:anywhere">${nombres}</div>
+    <div style="font-size:calc(12.5px*var(--fs,1));color:var(--text3);margin-bottom:14px;overflow-wrap:anywhere">${nombres}</div>
     <div class="docs-tipo-grid">
       ${Object.keys(DOCS_CATS).map(k => `
         <button class="docs-tipo-op ${p.cat === k ? 'docs-tipo-op--sel' : ''}" onclick="docsElegirTipo('${k}')">
@@ -662,7 +740,7 @@ async function docsSubir(clienteId, files, categoria, empresa) {
   }
   if (ok > 0) {
     toast(ok === 1 ? 'Documento subido ✓' : `${ok} documentos subidos ✓`);
-    renderImplementacion();
+    _docsRefrescar();
   }
 }
 
@@ -758,14 +836,14 @@ function docsAbrirFormLink(clienteId) {
     <div class="kb-modal-sheet" onclick="event.stopPropagation()" style="max-width:480px">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
         <div class="card-title" style="margin:0">🔗 Agregar link</div>
-        <button onclick="cerrarDocsLink()" style="background:none;border:none;font-size:22px;color:var(--text3);cursor:pointer;line-height:1">✕</button>
+        <button onclick="cerrarDocsLink()" style="background:none;border:none;font-size:calc(22px*var(--fs,1));color:var(--text3);cursor:pointer;line-height:1">✕</button>
       </div>
-      <div style="font-size:12.5px;color:var(--text3);margin-bottom:14px;line-height:1.5">
+      <div style="font-size:calc(12.5px*var(--fs,1));color:var(--text3);margin-bottom:14px;line-height:1.5">
         Pegá el link de una carpeta o archivo de Google Drive (u otro sitio). Se guarda junto a los documentos del cliente.
       </div>
-      <label style="font-size:12px;font-weight:600;color:var(--text2)">Link *</label>
+      <label style="font-size:calc(12px*var(--fs,1));font-weight:600;color:var(--text2)">Link *</label>
       <input type="text" id="docs-link-url" placeholder="https://drive.google.com/..." style="width:100%;margin:4px 0 12px" autocomplete="off">
-      <label style="font-size:12px;font-weight:600;color:var(--text2)">Nombre (opcional)</label>
+      <label style="font-size:calc(12px*var(--fs,1));font-weight:600;color:var(--text2)">Nombre (opcional)</label>
       <input type="text" id="docs-link-nombre" placeholder="Ej: Carpeta de legajos escaneados" style="width:100%;margin:4px 0 12px" autocomplete="off">
       ${_docsCampoEmpresa(clienteId, window._docsUltEmpresa[clienteId], 'docs-link-emp')}
       <div style="height:12px"></div>
@@ -803,7 +881,7 @@ async function docsGuardarLink(clienteId) {
     });
     if (inserted) { _docsAgregarLocal(inserted); }
     cerrarDocsLink();
-    renderImplementacion();
+    _docsRefrescar();
     toast('Link guardado ✓');
   } catch (e) {
     console.error('Error guardando link', e);
@@ -819,7 +897,7 @@ async function docsEliminar(id) {
     if (d.storage_path) await sb().storage.from(DOCS_BUCKET).remove([d.storage_path]);
     await dbDelete('cliente_documentos', id);
     _docsQuitarLocal(id);
-    renderImplementacion();
+    _docsRefrescar();
     toast('Documento eliminado.');
   } catch (e) {
     console.error('Error eliminando documento', e);

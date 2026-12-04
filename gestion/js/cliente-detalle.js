@@ -64,12 +64,16 @@ function renderDetalleCliente(clienteId) {
   const page = document.getElementById('cliente-detalle');
   if (typeof _histDestruirCharts === 'function') _histDestruirCharts();
   const nMeses = (typeof salarioPeriodosCliente === 'function') ? salarioPeriodosCliente(cliente.id).length : 0;
+  const nDocs = (typeof getCantDocsCliente === 'function') ? getCantDocsCliente(cliente.id) : 0;
   const tabs = `
     <div class="dt-tabs">
       <button class="dt-tab${_detalleTab === 'consultas' ? ' dt-tab--on' : ''}" onclick="detalleTab('consultas')">Consultas</button>
       <button class="dt-tab${_detalleTab === 'historico' ? ' dt-tab--on' : ''}" onclick="detalleTab('historico')">Histórico de Salario</button>
+      ${cliente.area !== 'impl' ? `<button class="dt-tab${_detalleTab === 'documentos' ? ' dt-tab--on' : ''}" onclick="detalleTab('documentos')">Documentos${nDocs ? ` <span class="impl-detalle-tab__n">${nDocs}</span>` : ''}</button>` : ''}
     </div>`;
-  const cuerpo = _detalleTab === 'historico' && typeof renderSalarioHistorico === 'function'
+  const cuerpo = _detalleTab === 'documentos' && typeof renderDocumentosCliente === 'function'
+    ? `${renderDocsLeyenda(cliente)}${renderDocumentosCliente(cliente)}`
+    : _detalleTab === 'historico' && typeof renderSalarioHistorico === 'function'
     ? renderSalarioHistorico(cliente)
     : `${_renderDetalleStats(cliente, consultasDelCliente)}
     ${_renderDetalleTipoStats(consultasDelCliente)}
@@ -79,20 +83,21 @@ function renderDetalleCliente(clienteId) {
     ${_renderDetalleHeader(cliente, consultasDelCliente)}
     ${tabs}
     ${cuerpo}
-    <div style="margin-top:32px;padding-top:20px;border-top:1px solid var(--border);text-align:right">
-      <button class="btn" style="background:#9b2215;color:#fff;border:none;padding:9px 20px;border-radius:8px;font-size:13px;cursor:pointer"
+    ${_detalleTab === 'consultas' ? `    <div class="cd-del-wrap" style="margin-top:32px;padding-top:20px;border-top:1px solid var(--border);text-align:right">
+      <button class="btn cd-del" style="background:#9b2215;color:#fff;border:none;padding:9px 20px;border-radius:8px;font-size:calc(13px*var(--fs,1));cursor:pointer"
         onclick="eliminarCliente('${cliente.id}')">
         🗑 Eliminar cliente
       </button>
-    </div>
+    </div>`: ''}
   `;
 
   // Inicializar los gráficos de la pestaña activa después de que el DOM existe
-  if (_detalleTab === 'historico' && typeof initSalarioHistorico === 'function') initSalarioHistorico(cliente);
+  if (_detalleTab === 'documentos' && typeof docsPostRender === 'function') docsPostRender();
+  else if (_detalleTab === 'historico' && typeof initSalarioHistorico === 'function') initSalarioHistorico(cliente);
   else _initDetalleMiniChart(consultasDelCliente);
 }
 
-// Cambia de pestaña (Consultas / Histórico de Salario)
+// Cambia de pestaña (Consultas / Histórico de Salario / Documentos)
 function detalleTab(t) {
   _detalleTab = t;
   if (_detalleClienteId) renderDetalleCliente(_detalleClienteId);
@@ -151,13 +156,13 @@ function _renderDetalleHeader(cliente, consultasDelCliente) {
   // desktop se ocultan y los mismos datos se muestran en el panel
   // "detalle-datos" de la derecha (ver CSS, media query de escritorio).
   const razonLine = cliente.razon_social
-    ? `<div class="dh-dato" style="font-size:12px;color:var(--text3);margin-top:2px">📋 ${_escHtml(cliente.razon_social)}</div>`
+    ? `<div class="dh-dato" style="font-size:calc(12px*var(--fs,1));color:var(--text3);margin-top:2px">📋 ${_escHtml(cliente.razon_social)}</div>`
     : '';
   const cuitLine = cliente.cuit
-    ? `<div class="dh-dato" style="font-size:12px;color:var(--text3);margin-top:1px">CUIT: ${_escHtml(cliente.cuit)}</div>`
+    ? `<div class="dh-dato" style="font-size:calc(12px*var(--fs,1));color:var(--text3);margin-top:1px">CUIT: ${_escHtml(cliente.cuit)}</div>`
     : '';
   const idApiLine = cliente.idApi
-    ? `<div class="dh-dato" style="font-size:12px;color:var(--text3);margin-top:1px"><strong style="color:var(--text2)">ID CLIENTE: ${cliente.idApi}</strong></div>`
+    ? `<div class="dh-dato" style="font-size:calc(12px*var(--fs,1));color:var(--text3);margin-top:1px"><strong style="color:var(--text2)">ID CLIENTE: ${cliente.idApi}</strong></div>`
     : '';
 
   // Panel de datos (solo desktop): lista etiqueta/valor, solo con los datos que existan.
@@ -191,7 +196,7 @@ function _renderDetalleHeader(cliente, consultasDelCliente) {
     </${onclick ? 'button' : 'div'}>`;
   const vivoPanel = `
     <div class="detalle-vivo">
-      ${vivoTarjeta('👥', 'Legajos', cantTxt(vivo.legajos) + (vivo.cuiles !== null ? `<small style="display:block;font-size:11px;font-weight:600;color:var(--text3);margin-top:2px">${vivo.cuiles} persona${vivo.cuiles !== 1 ? 's' : ''} (CUIL)</small>` : '') + (vivo.bases.length > 1 ? `<small style="display:block;font-size:11px;font-weight:600;color:var(--text3);margin-top:2px">${vivo.bases.map(b => _escHtml(b.nombre) + ': ' + (b.legajos ?? '—')).join(' · ')}</small>` : ''))}
+      ${vivoTarjeta('👥', 'Legajos', cantTxt(vivo.legajos) + (vivo.cuiles !== null ? `<small style="display:block;font-size:calc(11px*var(--fs,1));font-weight:600;color:var(--text3);margin-top:2px">${vivo.cuiles} persona${vivo.cuiles !== 1 ? 's' : ''} (CUIL)</small>` : '') + (vivo.bases.length > 1 ? `<small style="display:block;font-size:calc(11px*var(--fs,1));font-weight:600;color:var(--text3);margin-top:2px">${vivo.bases.map(b => _escHtml(b.nombre) + ': ' + (b.legajos ?? '—')).join(' · ')}</small>` : ''))}
       ${typeof renderTarjetaConexiones === 'function' ? renderTarjetaConexiones(cliente.id) : ''}
       ${vivoTarjeta('📑', 'Convenios', cantTxt(vivo.convenios ? vivo.convenios.length : null), `abrirSalarioModal('convenios','${_escHtml(cliente.id)}')`)}
       ${vivoTarjeta('🏢', 'Empresas', cantTxt(vivo.empresas ? vivo.empresas.length : null), `abrirSalarioModal('empresas','${_escHtml(cliente.id)}')`)}
@@ -223,7 +228,7 @@ function _renderDetalleHeader(cliente, consultasDelCliente) {
         </div>
       </div>
       <div class="detalle-header__body" style="width:100%;--cli-color:${textColores[idx]}">
-        <div class="av-lg" style="background:${colores[idx]};color:${textColores[idx]};border-radius:14px;width:52px;height:52px;font-size:18px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+        <div class="av-lg" style="background:${colores[idx]};color:${textColores[idx]};border-radius:14px;width:52px;height:52px;font-size:calc(18px*var(--fs,1));font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
           ${_escHtml(iniciales)}
         </div>
         <div class="detalle-header__info">
@@ -231,7 +236,7 @@ function _renderDetalleHeader(cliente, consultasDelCliente) {
           ${razonLine}
           ${cuitLine}
           ${idApiLine}
-          ${liquidadores.length ? `<div class="dh-dato" style="font-size:12px;color:var(--text3);margin-top:1px">👤 ${liqLabel}: <strong style="color:var(--text2)">${liqTexto}</strong></div>` : ''}
+          ${liquidadores.length ? `<div class="dh-dato" style="font-size:calc(12px*var(--fs,1));color:var(--text3);margin-top:1px">👤 ${liqLabel}: <strong style="color:var(--text2)">${liqTexto}</strong></div>` : ''}
           <div class="detalle-header__badges" style="margin-top:8px">
             ${areaBadge}
             ${autBadge}
@@ -343,9 +348,9 @@ function abrirSalarioModal(tipo, clienteId) {
   document.getElementById('salario-modal-titulo').textContent =
     `${esConv ? '📑 Convenios' : '🏢 Empresas'} — ${c.nombre}`;
   const itemTxt = it => typeof it === 'string' ? it : (it.nombre || it.razon_social || '—');
-  const itemSub = it => (typeof it === 'object' && it.cuit) ? `<span style="color:var(--text3);font-size:12px">CUIT ${_escHtml(it.cuit)}</span>` : '';
+  const itemSub = it => (typeof it === 'object' && it.cuit) ? `<span style="color:var(--text3);font-size:calc(12px*var(--fs,1))">CUIT ${_escHtml(it.cuit)}</span>` : '';
   document.getElementById('salario-modal-body').innerHTML = lista === null || lista === undefined
-    ? `<div style="text-align:center;padding:28px 10px;color:var(--text3);font-size:14px">Sin datos todavía.<br>Salario aún no envió ${esConv ? 'los convenios' : 'las empresas'} de este cliente.</div>`
+    ? `<div style="text-align:center;padding:28px 10px;color:var(--text3);font-size:calc(14px*var(--fs,1))">Sin datos todavía.<br>Salario aún no envió ${esConv ? 'los convenios' : 'las empresas'} de este cliente.</div>`
     : `<div class="sal-resumen"><span><b>${lista.length}</b> ${esConv ? 'convenios' : 'empresas'}</span><span>Juegos de datos: <b>${vivo.bases.length}</b></span>${vivo.actualizado && typeof salarioHaceTiempo === 'function' ? `<span class="sal-act${(Date.now() - new Date(vivo.actualizado).getTime()) / 86400000 > 28 ? ' sal-act--viejo' : ''}"><i></i>Actualizado ${salarioHaceTiempo(vivo.actualizado)}</span>` : ''}</div>
        <div class="detalle-vivo__tag" style="margin-bottom:12px"><span class="detalle-vivo__dot"></span>${lista.length} ${esConv ? 'convenio(s)' : 'empresa(s)'}${vivo.bases.length ? ` · Juegos de datos: <b>${vivo.bases.length}</b>` : ''}${vivo.actualizado && typeof salarioHaceTiempo === 'function' ? ` · actualizado ${salarioHaceTiempo(vivo.actualizado)}` : ''}</div>
        ${(() => {
@@ -452,11 +457,11 @@ function _renderDetalleStats(cliente, consultasDelCliente) {
         <div class="detalle-stat__label">% repetidas</div>
       </div>
       <div class="detalle-stat">
-        <div class="detalle-stat__val" style="color:${hsMesColor};font-size:22px">${hsMesTexto}</div>
+        <div class="detalle-stat__val" style="color:${hsMesColor};font-size:calc(22px*var(--fs,1))">${hsMesTexto}</div>
         <div class="detalle-stat__label">hs este mes</div>
       </div>
       <div class="detalle-stat">
-        <div class="detalle-stat__val" style="font-size:22px">${hsTotalTexto}</div>
+        <div class="detalle-stat__val" style="font-size:calc(22px*var(--fs,1))">${hsTotalTexto}</div>
         <div class="detalle-stat__label">hs total histórico</div>
       </div>
     </div>
@@ -475,7 +480,7 @@ function _renderDetalleTipoStats(consultasDelCliente) {
       style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;padding:14px 8px;
              cursor:pointer;border-radius:8px;transition:background .15s;min-width:0"
       onmouseover="this.style.background='var(--surface2)'" onmouseout="this.style.background=''">
-      <div style="font-size:22px;font-weight:700;color:${color}">${count}</div>
+      <div style="font-size:calc(22px*var(--fs,1));font-weight:700;color:${color}">${count}</div>
       <div class="detalle-tipo-label">
         ${emoji}
         <span class="detalle-tipo-label__full">${label}</span>
@@ -485,7 +490,7 @@ function _renderDetalleTipoStats(consultasDelCliente) {
 
   return `
     <div class="card" style="padding:0;overflow:hidden;margin-bottom:16px">
-      <div style="padding:10px 20px 6px;font-size:11px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;border-bottom:1px solid var(--border)">
+      <div style="padding:10px 20px 6px;font-size:calc(11px*var(--fs,1));font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;border-bottom:1px solid var(--border)">
         Consultas por tipo
       </div>
       <div style="display:flex;gap:0">
@@ -505,7 +510,7 @@ function _renderDetalleMiniChart(cliente, consultasDelCliente) {
   return `
     <div class="card" style="padding: 20px 24px 16px">
       <div class="card-title" style="margin-bottom:12px">Consultas por mes — últimos 6 meses</div>
-      <div style="position:relative;height:160px">
+      <div style="position:relative;height:190px">
         <canvas id="detalle-chart" role="img" aria-label="Consultas del cliente por mes"></canvas>
       </div>
     </div>
@@ -541,8 +546,17 @@ function _initDetalleMiniChart(consultasDelCliente) {
   }).length);
 
   const isDark   = document.documentElement.getAttribute('data-theme') === 'dark';
-  const gridColor = isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.06)';
-  const textColor = isDark ? '#9ca3af' : '#6b7280';
+  const rd       = document.documentElement.classList.contains('rd');
+  const gridColor = isDark ? 'rgba(255,255,255,0.07)' : (rd ? 'rgba(40,30,50,0.10)' : 'rgba(0,0,0,0.06)');
+  const textColor = isDark ? '#9d928c' : (rd ? '#5f565c' : '#6b7280');
+  const amarillo  = isDark ? '#e4d94f' : '#c9a400';
+
+  // Degradé naranja para las barras (de arriba hacia abajo)
+  const ctx = canvas.getContext('2d');
+  const h = canvas.parentElement ? canvas.parentElement.clientHeight || 180 : 180;
+  const grad = ctx.createLinearGradient(0, 0, 0, h);
+  grad.addColorStop(0, 'rgba(255,138,76,0.95)');
+  grad.addColorStop(1, 'rgba(236,106,44,0.25)');
 
   _detalleChartInstance = new Chart(canvas, {
     type: 'bar',
@@ -550,31 +564,46 @@ function _initDetalleMiniChart(consultasDelCliente) {
       labels: meses.map(m => m.label),
       datasets: [
         {
+          type: 'bar',
           label: 'Total',
           data: totales,
-          backgroundColor: 'rgba(249,115,22,0.8)',
-          borderRadius: 5,
+          backgroundColor: rd ? grad : 'rgba(249,115,22,0.8)',
+          borderRadius: 8,
           borderSkipped: false,
+          maxBarThickness: 34,
+          order: 2,
         },
         {
+          type: 'line',
           label: 'Repetidas',
           data: repetidas,
-          backgroundColor: 'rgba(239,68,68,0.65)',
-          borderRadius: 5,
-          borderSkipped: false,
+          borderColor: rd ? amarillo : 'rgba(239,68,68,0.85)',
+          backgroundColor: rd ? amarillo : 'rgba(239,68,68,0.85)',
+          borderWidth: 2.5,
+          tension: 0.4,
+          pointRadius: 4,
+          pointHoverRadius: 6,
+          pointBackgroundColor: rd ? amarillo : 'rgba(239,68,68,0.85)',
+          pointBorderColor: isDark ? '#1e1c1e' : '#ffffff',
+          pointBorderWidth: 2,
+          order: 1,
         },
       ]
     },
     options: {
       responsive: true,
       maintainAspectRatio: false,
+      interaction: { mode: 'index', intersect: false },
       plugins: {
-        legend: { display: true, labels: { color: textColor, font: { size: 11 }, boxWidth: 10, padding: 12 } },
-        tooltip: { mode: 'index', intersect: false }
+        legend: { display: true, position: 'top', align: 'end', labels: { color: textColor, font: { size: 11 }, usePointStyle: true, pointStyle: 'circle', boxWidth: 7, boxHeight: 7, padding: 14 } },
+        tooltip: {
+          backgroundColor: isDark ? 'rgba(20,18,20,0.92)' : 'rgba(35,30,34,0.92)',
+          titleColor: '#f6f1ec', bodyColor: '#f6f1ec', padding: 10, cornerRadius: 10, boxPadding: 4,
+        }
       },
       scales: {
-        x: { grid: { color: gridColor }, ticks: { color: textColor, font: { size: 11 } } },
-        y: { grid: { color: gridColor }, ticks: { color: textColor, font: { size: 11 }, stepSize: 1 }, beginAtZero: true }
+        x: { grid: { display: false }, border: { display: false }, ticks: { color: textColor, font: { size: 11 } } },
+        y: { grid: { color: gridColor, drawTicks: false }, border: { display: false }, ticks: { color: textColor, font: { size: 11 }, stepSize: 1, padding: 8 }, beginAtZero: true }
       }
     }
   });
@@ -605,13 +634,13 @@ function _renderDetalleFiltroYTabla(cliente, consultasDelCliente) {
       <div style="padding:14px 16px 12px;border-bottom:1px solid var(--border)">
         <div class="card-title" style="margin:0 0 10px">Historial de consultas</div>
         <div style="display:flex;gap:8px;flex-wrap:wrap">
-          <select id="detalle-tipo-filtro" style="margin-bottom:0;font-size:11px;padding:4px 8px;height:28px;border-radius:6px" onchange="filtrarDetalleTipo(this.value)">
+          <select id="detalle-tipo-filtro" style="margin-bottom:0;font-size:calc(11px*var(--fs,1));padding:4px 8px;height:28px;border-radius:6px" onchange="filtrarDetalleTipo(this.value)">
             <option value="">Todos los tipos</option>
             <option value="soporte">🎧 Soporte</option>
             <option value="programacion">🐛 Programación</option>
             <option value="implementacion">🚀 Implementación</option>
           </select>
-          <select id="detalle-mes-filtro" style="margin-bottom:0;font-size:11px;padding:4px 8px;height:28px;border-radius:6px" onchange="filtrarDetalleMes(this.value)">
+          <select id="detalle-mes-filtro" style="margin-bottom:0;font-size:calc(11px*var(--fs,1));padding:4px 8px;height:28px;border-radius:6px" onchange="filtrarDetalleMes(this.value)">
             <option value="">Todos los meses</option>
             ${opcionesMeses}
           </select>
@@ -642,7 +671,7 @@ function _selectLiquidadoresHtml(consultasDelCliente) {
     return `<option value="${_escHtml(k)}"${sel(k)}>👤 ${_escHtml(n)} (${cant[k] || 0})</option>`;
   }).join('');
   return `
-          <select id="detalle-liq-filtro" style="margin-bottom:0;font-size:11px;padding:4px 8px;height:28px;border-radius:6px" onchange="filtrarDetalleLiq(this.value)">
+          <select id="detalle-liq-filtro" style="margin-bottom:0;font-size:calc(11px*var(--fs,1));padding:4px 8px;height:28px;border-radius:6px" onchange="filtrarDetalleLiq(this.value)">
             <option value="">Todos los liquidadores</option>
             ${opts}
             ${sinDato ? `<option value="__sin__"${sel('__sin__')}>Sin dato (${sinDato})</option>` : ''}
@@ -655,11 +684,11 @@ function _buildFilasTabla(cliente, consultasDelCliente, mesFiltro, tipoFiltro) {
     actualizaciones: 'Actualizaciones', fuera: 'Fuera del sistema'
   };
   const TIPO_BADGES = {
-    soporte:              '<span class="badge b-blue"   style="font-size:10px">🎧 Soporte</span>',
-    programacion:         '<span class="badge b-red"    style="font-size:10px">🐛 Program.</span>',
-    comercial:            '<span class="badge b-green"  style="font-size:10px">💼 Comercial</span>',
-    programacion_interna: '<span class="badge b-amber"  style="font-size:10px">💻 Program.</span>',
-    implementacion:       '<span class="badge b-purple" style="font-size:10px">🚀 Implem.</span>',
+    soporte:              '<span class="badge b-blue"   style="font-size:calc(10px*var(--fs,1))">🎧 Soporte</span>',
+    programacion:         '<span class="badge b-red"    style="font-size:calc(10px*var(--fs,1))">🐛 Program.</span>',
+    comercial:            '<span class="badge b-green"  style="font-size:calc(10px*var(--fs,1))">💼 Comercial</span>',
+    programacion_interna: '<span class="badge b-amber"  style="font-size:calc(10px*var(--fs,1))">💻 Program.</span>',
+    implementacion:       '<span class="badge b-purple" style="font-size:calc(10px*var(--fs,1))">🚀 Implem.</span>',
   };
 
   let lista = consultasDelCliente;
@@ -684,7 +713,7 @@ function _buildFilasTabla(cliente, consultasDelCliente, mesFiltro, tipoFiltro) {
   lista = [...lista].sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
 
   if (lista.length === 0) {
-    return `<div style="text-align:center;color:var(--text3);padding:28px;font-size:13px">
+    return `<div style="text-align:center;color:var(--text3);padding:28px;font-size:calc(13px*var(--fs,1))">
       Sin consultas para los filtros seleccionados.
     </div>`;
   }
@@ -732,19 +761,19 @@ function _buildFilasTabla(cliente, consultasDelCliente, mesFiltro, tipoFiltro) {
           ${tipoBadge}
         </div>
         <div style="flex:1;min-width:0">
-          <div style="font-size:13px;font-weight:500;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${_escHtml(cat)} · ${_escHtml(subtema)}</div>
-          <div style="font-size:12px;color:var(--text3);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${c.contacto ? '👤 ' + _escHtml(c.contacto) + ' · ' : ''}${_escHtml(desc)}</div>
+          <div style="font-size:calc(13px*var(--fs,1));font-weight:500;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${_escHtml(cat)} · ${_escHtml(subtema)}</div>
+          <div style="font-size:calc(12px*var(--fs,1));color:var(--text3);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${c.contacto ? '👤 ' + _escHtml(c.contacto) + ' · ' : ''}${_escHtml(desc)}</div>
         </div>
         <div style="flex-shrink:0;text-align:right">
-          <div style="font-size:11px;color:var(--text3)">${fecha}</div>
-          ${esRepetida ? '<span class="badge b-red" style="font-size:9px;margin-top:4px;display:inline-block">Repetida</span>' : ''}
+          <div style="font-size:calc(11px*var(--fs,1));color:var(--text3)">${fecha}</div>
+          ${esRepetida ? '<span class="badge b-red" style="font-size:calc(9px*var(--fs,1));margin-top:4px;display:inline-block">Repetida</span>' : ''}
         </div>
       </button>
     `;
   }).join('') + (restante > 0 ? `
     <div style="padding:12px 16px;border-top:1px solid var(--border);text-align:center">
       <button onclick="verMasDetalleHistorial()"
-        style="background:none;border:1px solid var(--border2);color:var(--text2);font-size:12px;font-family:inherit;padding:6px 20px;border-radius:8px;cursor:pointer;transition:background .13s"
+        style="background:none;border:1px solid var(--border2);color:var(--text2);font-size:calc(12px*var(--fs,1));font-family:inherit;padding:6px 20px;border-radius:8px;cursor:pointer;transition:background .13s"
         onmouseover="this.style.background='var(--surface2)'" onmouseout="this.style.background='none'">
         Ver ${Math.min(restante, 5)} más (${restante} restantes)
       </button>
@@ -809,70 +838,49 @@ function abrirDetalleConsulta(btn) {
     const data = JSON.parse(btn.dataset.consulta);
     const TIPO_LABELS = { soporte: '🎧 Soporte', programacion: '🐛 Programación', comercial: '💼 Comercial', implementacion: '🚀 Implementación' };
 
+    // Mismo diseño que el detalle de consulta del portal de clientes (eyebrow naranja, título serif, tarjetas)
+    const tiempoTxt = (data.tiempo != null && data.tiempo !== '')
+      ? ((typeof hhmmAMinutos === 'function' && typeof fmtMinutos === 'function') ? fmtMinutos(Math.round(hhmmAMinutos(data.tiempo))) : data.tiempo + ' hs')
+      : '';
+    const tile = (k, v) => v ? `<div class="gx-ti"><small>${k}</small><b>${v}</b></div>` : '';
+    const pasos = (data.solucionPasos || []);
     const html = `
-      <div style="display:flex;flex-direction:column;gap:12px">
-        <div style="display:flex;gap:8px;flex-wrap:wrap">
-          <span class="badge b-blue" style="font-size:11px">${TIPO_LABELS[data.tipo] || data.tipo}</span>
-          ${data.repetida === 'si' ? '<span class="badge b-red" style="font-size:11px">Repetida</span>' : '<span class="badge b-green" style="font-size:11px">Nueva</span>'}
-          <span style="font-size:12px;color:var(--text3);margin-left:auto">${data.fecha}</span>
-        </div>
-        <div>
-          <div style="font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:.05em;margin-bottom:3px">Categoría</div>
-          <div style="font-size:14px;font-weight:600">${data.cat}</div>
-        </div>
-        <div>
-          <div style="font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:.05em;margin-bottom:3px">Subtema</div>
-          <div style="font-size:14px">${data.subtema}</div>
-        </div>
-        ${data.descripcion ? `
-        <div>
-          <div style="font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:.05em;margin-bottom:3px">Descripción</div>
-          <div style="font-size:13px;line-height:1.5;color:var(--text2)">${data.descripcion}</div>
-        </div>` : ''}
-        <div style="display:flex;gap:16px;padding-top:8px;border-top:1px solid var(--border)">
-          <div><div style="font-size:11px;color:var(--text3);margin-bottom:2px">Consultó</div><div style="font-size:13px;font-weight:500">${data.contacto ? _escHtml(data.contacto) : '—'}</div></div>
-          <div><div style="font-size:11px;color:var(--text3);margin-bottom:2px">Asesor</div><div style="font-size:13px;font-weight:500">${data.asesor}</div></div>
-          <div><div style="font-size:11px;color:var(--text3);margin-bottom:2px">Tiempo</div><div style="font-size:13px;font-weight:500">${data.tiempo != null ? data.tiempo + ' hs' : '—'}</div></div>
-        </div>
-        ${data.solucionTitulo ? `
-        <div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--border)">
-          <div style="font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px">Solución aplicada</div>
-          ${data.solucionPasos && data.solucionPasos.length > 0 ? `
-          <ol style="margin:0;padding-left:18px;font-size:13px;line-height:1.6;color:var(--text2)">
-            ${data.solucionPasos.map(p => `<li>${p}</li>`).join('')}
-          </ol>` : ''}
-        </div>` : (data.tipo === 'implementacion' ? '' : `
-        <div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--border);font-size:12px;color:var(--text3)">
-          Sin solución registrada en la base.
-        </div>`)}
-        ${data.solucionId && typeof _renderKbArchivosDetalle === 'function'
-          ? _renderKbArchivosDetalle(data.solucionId)
-          : ''}
-        <div id="dc-archivos-pend"></div>
-      </div>`;
+      <div class="gx-eb">Consulta · ${_escHtml(String(data.fecha || ''))}</div>
+      <h2 class="gx-t">${data.subtema && data.subtema !== '—' ? data.subtema : (data.cat || 'Consulta')}</h2>
+      <div class="gx-ch">
+        ${data.cat ? `<span class="gx-chip">${data.cat}</span>` : ''}
+        <span class="gx-chip gx-chip--tipo">${TIPO_LABELS[data.tipo] || data.tipo}</span>
+        ${data.repetida === 'si' ? '<span class="gx-chip gx-chip--rep">↻ Repetida</span>' : '<span class="gx-chip gx-chip--nueva">Nueva</span>'}
+      </div>
+      <div class="gx-grid">
+        ${tile('Consultó', data.contacto ? _escHtml(data.contacto) : '—')}
+        ${tile('Atendió', data.asesor ? _escHtml(String(data.asesor)) : '—')}
+        ${tile('Tiempo dedicado', tiempoTxt || '—')}
+      </div>
+      ${data.descripcion ? `<div class="gx-sec"><h4>Descripción</h4><p class="gx-tx">${data.descripcion}</p></div>` : ''}
+      ${data.solucionTitulo ? `
+      <div class="gx-sec"><h4>Solución aplicada</h4>
+        ${pasos.length ? `<div class="gx-sol"><ol class="gx-pasos">${pasos.map(p => `<li>${p}</li>`).join('')}</ol></div>` : ''}
+      </div>` : (data.tipo === 'implementacion' ? '' : `
+      <div class="gx-sec"><h4>Solución aplicada</h4><p class="gx-tx gx-tx--vacio">Sin solución registrada en la base.</p></div>`)}
+      ${data.solucionId && typeof _renderKbArchivosDetalle === 'function' ? _renderKbArchivosDetalle(data.solucionId) : ''}
+      <div id="dc-archivos-pend"></div>`;
 
     // Reusar el modal de consulta o crear uno temporal
     let modal = document.getElementById('modal-detalle-consulta');
     if (!modal) {
       modal = document.createElement('div');
       modal.id = 'modal-detalle-consulta';
-      modal.style.cssText = 'position:fixed;inset:0;z-index:2000;background:rgba(0,0,0,0.5);display:flex;align-items:center;justify-content:center;padding:16px';
+      modal.style.cssText = 'position:fixed;inset:0;z-index:2000;background:rgba(8,8,12,0.62);display:flex;align-items:center;justify-content:center;padding:16px';
       modal.onclick = e => { if (e.target === modal) modal.style.display = 'none'; };
       document.body.appendChild(modal);
     }
     modal.innerHTML = `
-      <div style="background:var(--surface);border-radius:14px;max-width:480px;width:100%;padding:22px;box-shadow:0 16px 48px rgba(0,0,0,0.25);max-height:90vh;overflow-y:auto">
-        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
-          <div style="font-size:15px;font-weight:700">Detalle de consulta</div>
-          <button onclick="document.getElementById('modal-detalle-consulta').style.display='none'" style="background:none;border:none;cursor:pointer;font-size:20px;color:var(--text3)">✕</button>
-        </div>
+      <div class="gx-box" role="dialog" aria-modal="true">
+        <button class="gx-x" type="button" onclick="document.getElementById('modal-detalle-consulta').style.display='none'" aria-label="Cerrar">✕</button>
         ${html}
-        <div style="margin-top:20px;padding-top:16px;border-top:1px solid var(--border);display:flex;justify-content:flex-end">
-          <button onclick="eliminarConsultaDesdeModal('${data.id}')"
-            style="background:none;border:1px solid var(--danger,#e53e3e);color:var(--danger,#e53e3e);border-radius:8px;padding:7px 16px;font-size:13px;cursor:pointer;transition:background 0.15s"
-            onmouseover="this.style.background='rgba(229,62,62,0.08)'" onmouseout="this.style.background='none'">
-            🗑 Eliminar consulta
-          </button>
+        <div class="gx-pie">
+          <button class="gx-del" type="button" onclick="eliminarConsultaDesdeModal('${data.id}')">🗑 Eliminar consulta</button>
         </div>
       </div>`;
     modal.style.display = 'flex';

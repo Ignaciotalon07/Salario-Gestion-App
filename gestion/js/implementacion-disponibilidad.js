@@ -311,23 +311,23 @@ function estructAbrirForm(id) {
     <div class="kb-modal-sheet" onclick="event.stopPropagation()" style="max-width:460px">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
         <div class="card-title" style="margin:0">${t ? 'Editar tarea' : 'Nueva tarea de estructuración interna'}</div>
-        <button onclick="cerrarEstructForm()" style="background:none;border:none;font-size:22px;color:var(--text3);cursor:pointer;line-height:1">✕</button>
+        <button onclick="cerrarEstructForm()" style="background:none;border:none;font-size:calc(22px*var(--fs,1));color:var(--text3);cursor:pointer;line-height:1">✕</button>
       </div>
-      <label style="font-size:12px;font-weight:600;color:var(--text2)">Nombre</label>
+      <label style="font-size:calc(12px*var(--fs,1));font-weight:600;color:var(--text2)">Nombre</label>
       <input type="text" id="estruct-nombre" maxlength="120" placeholder="Ej: Armar manual de onboarding" value="${t ? _dispEsc(t.nombre) : ''}" style="width:100%;margin:4px 0 12px">
-      <label style="font-size:12px;font-weight:600;color:var(--text2)">Tipo</label>
+      <label style="font-size:calc(12px*var(--fs,1));font-weight:600;color:var(--text2)">Tipo</label>
       <select id="estruct-tipo" style="width:100%;margin:4px 0 12px">
         ${Object.entries(ESTRUCT_TIPOS).map(([k, v]) => `<option value="${k}" ${(t ? t.tipo : 'proyecto') === k ? 'selected' : ''}>${v.ico} ${v.label}</option>`).join('')}
       </select>
-      <label style="font-size:12px;font-weight:600;color:var(--text2)">Detalle <span style="font-weight:400;color:var(--text3)">(opcional)</span></label>
+      <label style="font-size:calc(12px*var(--fs,1));font-weight:600;color:var(--text2)">Detalle <span style="font-weight:400;color:var(--text3)">(opcional)</span></label>
       <textarea id="estruct-detalle" rows="3" placeholder="Explicá de qué se trata, qué incluye, quién participa..." style="width:100%;margin:4px 0 12px;resize:vertical">${t ? _dispEsc(t.detalle) : ''}</textarea>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px">
-        <div><label style="font-size:12px;font-weight:600;color:var(--text2)">Fecha de inicio</label>
+        <div><label style="font-size:calc(12px*var(--fs,1));font-weight:600;color:var(--text2)">Fecha de inicio</label>
           <input type="date" id="estruct-ini" value="${t ? t.fi : hoyISO}" style="width:100%;margin-top:4px"></div>
-        <div><label style="font-size:12px;font-weight:600;color:var(--text2)">Fecha de fin</label>
+        <div><label style="font-size:calc(12px*var(--fs,1));font-weight:600;color:var(--text2)">Fecha de fin</label>
           <input type="date" id="estruct-fin" value="${t ? t.ff : hoyISO}" style="width:100%;margin-top:4px"></div>
       </div>
-      <label style="font-size:12px;font-weight:600;color:var(--text2)">Estado</label>
+      <label style="font-size:calc(12px*var(--fs,1));font-weight:600;color:var(--text2)">Estado</label>
       <select id="estruct-estado" style="width:100%;margin:4px 0 18px">
         ${Object.entries(ESTRUCT_ESTADOS).map(([k, v]) => `<option value="${k}" ${(t ? t.estado : 'pendiente') === k ? 'selected' : ''}>${v}</option>`).join('')}
       </select>
@@ -596,16 +596,16 @@ function dispAbrirSim() {
     <div class="kb-modal-sheet" onclick="event.stopPropagation()" style="max-width:440px">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
         <div class="card-title" style="margin:0">🧪 ¿Entra un cliente nuevo?</div>
-        <button onclick="cerrarDispSim()" style="background:none;border:none;font-size:22px;color:var(--text3);cursor:pointer;line-height:1">✕</button>
+        <button onclick="cerrarDispSim()" style="background:none;border:none;font-size:calc(22px*var(--fs,1));color:var(--text3);cursor:pointer;line-height:1">✕</button>
       </div>
-      <div style="font-size:12.5px;color:var(--text3);margin-bottom:16px;line-height:1.5">
+      <div style="font-size:calc(12.5px*var(--fs,1));color:var(--text3);margin-bottom:16px;line-height:1.5">
         Elegí cuándo arrancaría y cuánto duraría. Te muestro en el Gantt si entra o si pasa la capacidad de ${_dispCapacidadManual() || DISP_CAPACIDAD_DEFAULT} clientes.
       </div>
-      <label style="font-size:12px;font-weight:600;color:var(--text2)">Fecha de inicio</label>
+      <label style="font-size:calc(12px*var(--fs,1));font-weight:600;color:var(--text2)">Fecha de inicio</label>
       <input type="date" id="disp-sim-inicio" value="${sim ? sim.inicio : ''}" style="width:100%;margin:4px 0 12px">
-      <label style="font-size:12px;font-weight:600;color:var(--text2)">Duración (días)</label>
+      <label style="font-size:calc(12px*var(--fs,1));font-weight:600;color:var(--text2)">Duración (días)</label>
       <input type="number" id="disp-sim-dur" min="1" value="${sim ? sim.dur : durProm}" style="width:100%;margin:4px 0 6px">
-      <div style="font-size:11.5px;color:var(--text3);margin-bottom:18px">
+      <div style="font-size:calc(11.5px*var(--fs,1));color:var(--text3);margin-bottom:18px">
         Duración promedio de tus implementaciones${terminadas.length ? ' terminadas' : ' (estándar)'}: ${durProm} días
       </div>
       <div style="display:flex;justify-content:flex-end;gap:8px">
@@ -852,7 +852,7 @@ function renderDisponibilidadImpl() {
   cont.innerHTML = `
     <!-- Leyenda: para qué sirve y cómo se usa -->
     <div class="disp-ayuda">
-      <div class="disp-ayuda__ico">💡</div>
+      <div class="disp-ayuda__ico"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h1m8-9v1m8 8h1M5.6 5.6l.7.7m12.1-.7l-.7.7M9 16a5 5 0 1 1 6 0a3.5 3.5 0 0 0-1 3a2 2 0 0 1-4 0a3.5 3.5 0 0 0-1-3M9.7 17h4.6"/></svg></div>
       <div class="disp-ayuda__txt">
         <span>Esta herramienta sirve para ver de un vistazo <b>cuándo arranca y termina cada implementación</b> y <b>en qué meses hay lugar para sumar clientes nuevos</b> (hasta ${cap} simultáneas).</span>
         <details class="disp-ayuda__det" ${window._dispAyudaAbierta ? 'open' : ''} ontoggle="window._dispAyudaAbierta = this.open">
@@ -899,7 +899,7 @@ function renderDisponibilidadImpl() {
         Capacidad Máx. de clientes:
         <input type="number" min="1" max="50" value="${cap}" onchange="dispSetCapacidad(this.value)">
       </label>
-      <button class="btn-sm disp-btn-sim" onclick="dispAbrirSim()" title="Probar si entra un cliente nuevo">🧪 Simular cliente nuevo</button>
+      <button class="btn-sm disp-btn-sim" onclick="dispAbrirSim()" title="Probar si entra un cliente nuevo"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 21l15-15l-3-3L3 18l3 3zM15 6l3 3M9 3a2 2 0 0 0 2 2a2 2 0 0 0-2 2a2 2 0 0 0-2-2a2 2 0 0 0 2-2M19 13a2 2 0 0 0 2 2a2 2 0 0 0-2 2a2 2 0 0 0-2-2a2 2 0 0 0 2-2"/></svg> Simular cliente nuevo</button>
       <button class="disp-btn-pdf" onclick="dispGenerarReportePDF()" title="Informe en PDF: dónde entra un cliente nuevo, dónde no y por qué">
         <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M12 11v6"/><path d="M9.5 14.5 12 17l2.5-2.5"/></svg>
         <span>Reporte PDF</span>

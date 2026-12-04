@@ -159,27 +159,16 @@ function renderCpRanking(targetId) {
     });
     const sorted = Object.entries(horas).sort((a, b) => b[1] - a[1]).slice(0, 5);
     if (sorted.length === 0) {
-      el.innerHTML = '<div style="color:var(--text3);font-size:13px;padding:8px 0">Sin datos de tiempo en este período</div>';
+      el.innerHTML = '<div style="color:var(--text3);font-size:calc(13px*var(--fs,1));padding:8px 0">Sin datos de tiempo en este período</div>';
       return;
     }
     const max = sorted[0][1];
-    el.innerHTML = sorted.map(([nombre, hs], i) => {
-      const pct   = Math.round((hs / max) * 100);
-      const medal = i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : `${i + 1}.`;
-      // Formatear horas: mostrar en "Xh" o "Xh Ym"
-      const hEnteras = Math.floor(hs);
-      const mins     = Math.round((hs - hEnteras) * 60);
-      const label    = mins > 0 ? `${hEnteras}h ${mins}m` : `${hEnteras}h`;
-      return `<div style="margin-bottom:10px">
-        <div style="display:flex;justify-content:space-between;margin-bottom:3px;gap:8px">
-          <span style="font-size:13px;font-weight:${i===0?'600':'400'};overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1">${medal} ${_cpEsc(nombre)}</span>
-          <span style="font-size:13px;font-weight:600;color:var(--amber,#e67e22);white-space:nowrap">${label}</span>
-        </div>
-        <div style="height:5px;background:var(--border);border-radius:3px">
-          <div style="height:5px;background:var(--amber,#e67e22);border-radius:3px;width:${pct}%"></div>
-        </div>
-      </div>`;
-    }).join('');
+    el.innerHTML = '<div class="cp-rk cp-rk--tm">' + sorted.map(([nombre, hs], i) => {
+      const pct = Math.round((hs / max) * 100);
+      const hEnteras = Math.floor(hs), mins = Math.round((hs - hEnteras) * 60);
+      const label = hEnteras > 0 ? (mins > 0 ? `${hEnteras}h ${mins}m` : `${hEnteras}h`) : `${mins}m`;
+      return `<div class="cp-rr"><div class="cp-rr__l"><span><u class="${i < 3 ? 'p' : ''}">${i + 1}</u>${_cpEsc(nombre)}</span><b>${label}</b></div><div class="cp-rr__tr"><div class="cp-rr__fl" style="width:${pct}%"></div></div></div>`;
+    }).join('') + '</div>';
     return;
   }
 
@@ -205,7 +194,7 @@ function renderCpRanking(targetId) {
 
     const sorted = Object.entries(grupos).sort((a, b) => b[1].total - a[1].total).slice(0, 5);
     if (sorted.length === 0) {
-      el.innerHTML = '<div style="color:var(--text3);font-size:13px;padding:8px 0">Sin consultas repetidas en este período</div>';
+      el.innerHTML = '<div style="color:var(--text3);font-size:calc(13px*var(--fs,1));padding:8px 0">Sin consultas repetidas en este período</div>';
       return;
     }
 
@@ -215,32 +204,14 @@ function renderCpRanking(targetId) {
     const counts   = sorted.map(([, g]) => g.total);
     const allTied  = counts.length > 1 && counts.every(c => c === counts[0]);
     const noteHTML = allTied
-      ? `<div style="font-size:12.5px;color:var(--text3);line-height:1.5;margin-bottom:14px">
-           Las ${sorted.length} categorías repetidas ${periodoFrase} empatan en ${counts[0]} repetición${counts[0] !== 1 ? 'es' : ''}.
-         </div>`
+      ? `<div class="cp-nota">Las ${sorted.length} categorías repetidas ${periodoFrase} empatan en ${counts[0]} repetición${counts[0] !== 1 ? 'es' : ''}.</div>`
       : '';
 
-    const headerHTML = `
-      <div style="display:flex;justify-content:space-between;padding-bottom:8px;border-bottom:1px solid var(--border2);margin-bottom:2px">
-        <span style="font-size:11px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.05em">Categoría</span>
-        <span style="font-size:11px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.05em">Veces</span>
-      </div>`;
-
-    const rowsHTML = sorted.map(([cat, { total, clientes }], i) => {
+    const headerHTML = `<div class="cp-th"><span>Categoría</span><span>Veces</span></div>`;
+    const rowsHTML = sorted.map(([cat, { total, clientes }]) => {
       const pctTotal = soloRep.length > 0 ? Math.round((total / soloRep.length) * 100) : 0;
       const topCli   = Object.entries(clientes).sort((a, b) => b[1] - a[1])[0];
-      const isLast   = i === sorted.length - 1;
-      return `
-        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:12px 0;${isLast ? '' : 'border-bottom:1px solid var(--border2)'}">
-          <div style="min-width:0">
-            <div style="font-size:13.5px;font-weight:600;color:var(--text);line-height:1.35">${_cpEsc(cat)}</div>
-            ${topCli ? `<div style="font-size:12px;color:var(--accent);margin-top:3px">${_cpEsc(topCli[0])}</div>` : ''}
-          </div>
-          <div style="text-align:right;flex-shrink:0">
-            <div style="font-size:14px;font-weight:700;color:var(--text)">${total}×</div>
-            <div style="font-size:11px;color:var(--text3);margin-top:1px">${pctTotal}%</div>
-          </div>
-        </div>`;
+      return `<div class="cp-tr2"><div><b>${_cpEsc(cat)}</b>${topCli ? `<small>${_cpEsc(topCli[0])}</small>` : ''}</div><div class="v"><strong>${total}×</strong><small>${pctTotal}%</small></div></div>`;
     }).join('');
 
     el.innerHTML = noteHTML + headerHTML + rowsHTML;
@@ -261,43 +232,43 @@ function renderCpRanking(targetId) {
     const total = datos.length;
 
     if (sortedCat.length === 0 || total === 0) {
-      el.innerHTML = '<div style="color:var(--text3);font-size:13px;padding:8px 0">Sin datos para este período</div>';
+      el.innerHTML = '<div style="color:var(--text3);font-size:calc(13px*var(--fs,1));padding:8px 0">Sin datos para este período</div>';
       return;
     }
 
-    const TOP_N   = 4;
-    const top     = sortedCat.slice(0, TOP_N);
-    const resto   = sortedCat.slice(TOP_N);
-    const restoCant = resto.reduce((s, [, c]) => s + c, 0);
-    const COLORS  = ['#2d6fd6', '#e0522f', '#2d9e5c', '#d19a1c']; // azul, rojo-naranja, verde, ámbar
-    const GRIS    = '#6b7280';
+    const TOP_N = 4;
+    const top = sortedCat.slice(0, TOP_N), resto = sortedCat.slice(TOP_N);
+    const restoCant = resto.reduce((acc, [, c]) => acc + c, 0);
+    const COLORS = ['#ec6a2c', '#f48b4f', '#f8ae7f', '#fcd0b2'];
+    const segmentos = top.map(([nombre, cant], i) => ({ nombre, cant, color: COLORS[i], pct: Math.round((cant / total) * 100) }));
+    if (restoCant > 0) segmentos.push({ nombre: 'Otras categorías', cant: restoCant, color: '#9a5a3a', pct: Math.round((restoCant / total) * 100) });
 
-    const segmentos = top.map(([nombre, cant], i) => ({
-      nombre, cant, color: COLORS[i % COLORS.length],
-      pct: Math.round((cant / total) * 100)
-    }));
-    if (restoCant > 0) {
-      segmentos.push({
-        nombre: 'Otras categorías', cant: restoCant, color: GRIS,
-        pct: Math.round((restoCant / total) * 100)
-      });
-    }
-
-    const barHTML = segmentos.map(s => `
-      <div style="flex:${Math.max(s.pct, 1)} 1 0%;background:${s.color};display:flex;align-items:center;justify-content:center">
-        ${s.pct >= 6 ? `<span style="font-size:11px;font-weight:700;color:#fff">${s.nombre === 'Otras categorías' ? 'Otras' : s.pct + '%'}</span>` : ''}
-      </div>`).join('');
-
-    const legendHTML = segmentos.map(s => `
-      <div style="display:flex;align-items:center;gap:8px;padding:5px 0">
-        <span style="width:8px;height:8px;border-radius:50%;background:${s.color};flex:none"></span>
-        <span style="font-size:13px;color:var(--text);flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${_cpEsc(s.nombre)}</span>
-        <span style="font-size:12px;color:var(--text3);white-space:nowrap">${s.cant} · ${s.pct}%</span>
-      </div>`).join('');
-
-    el.innerHTML = `
-      <div style="display:flex;height:26px;border-radius:6px;overflow:hidden;margin-bottom:14px">${barHTML}</div>
-      <div>${legendHTML}</div>`;
+    // Dona SVG que rota sola cada 3 s (se pausa con el mouse)
+    clearInterval(el._cpT);
+    const r = 36, C = 2 * Math.PI * r;
+    let off = 0, svg = `<circle cx="50" cy="50" r="${r}" fill="none" class="cp-dn__bg" stroke-width="11"/>`;
+    segmentos.forEach((d, i) => {
+      const len = C * d.cant / total, seg = Math.max(len - 3, 1);
+      svg += `<circle class="sg" data-i="${i}" cx="50" cy="50" r="${r}" fill="none" style="stroke:${d.color}" stroke-width="11" stroke-dasharray="${seg} ${C - seg}" stroke-dashoffset="${-off}" transform="rotate(-90 50 50)"/>`;
+      off += len;
+    });
+    svg += `<text class="cp-dn__pc" x="50" y="50" text-anchor="middle" font-size="17"></text><text class="cp-dn__ct" x="50" y="61" text-anchor="middle" font-size="5.5"></text>`;
+    el.innerHTML = `<div class="cp-dn"><svg viewBox="0 0 100 100">${svg}</svg><div class="cp-dl">${segmentos.map((d, i) => `<div data-i="${i}"><i style="background:${d.color}"></i><span title="${_cpEsc(d.nombre)}">${_cpEsc(d.nombre)}</span><small>${d.cant} · ${d.pct}%</small></div>`).join('')}</div></div>`;
+    const sgs = el.querySelectorAll('circle.sg'), rows = el.querySelectorAll('.cp-dl > div');
+    const pc = el.querySelector('.cp-dn__pc'), ct = el.querySelector('.cp-dn__ct');
+    let cur = 0, pausa = false;
+    const sel = (i) => {
+      cur = i;
+      sgs.forEach((c, k) => { c.setAttribute('stroke-width', k === i ? '14' : '10'); c.style.opacity = k === i ? '1' : '.35'; });
+      rows.forEach((e, k) => e.classList.toggle('on', k === i));
+      pc.textContent = segmentos[i].pct + '%'; pc.style.fill = segmentos[i].color;
+      ct.textContent = segmentos[i].cant + (segmentos[i].cant === 1 ? ' consulta' : ' consultas');
+    };
+    sel(0);
+    sgs.forEach(c => { c.onclick = () => sel(+c.dataset.i); });
+    rows.forEach(e => { e.onclick = () => sel(+e.dataset.i); });
+    el.onmouseenter = () => { pausa = true; }; el.onmouseleave = () => { pausa = false; };
+    el._cpT = setInterval(() => { if (!el.isConnected) return clearInterval(el._cpT); if (!pausa && !document.hidden) sel((cur + 1) % segmentos.length); }, 3000);
     return;
   }
 
@@ -313,25 +284,15 @@ function renderCpRanking(targetId) {
 
   const sorted = Object.entries(conteo).sort((a, b) => b[1] - a[1]).slice(0, 5);
   if (sorted.length === 0) {
-    el.innerHTML = '<div style="color:var(--text3);font-size:13px;padding:8px 0">Sin datos para este período</div>';
+    el.innerHTML = '<div style="color:var(--text3);font-size:calc(13px*var(--fs,1));padding:8px 0">Sin datos para este período</div>';
     return;
   }
 
   const max = sorted[0][1];
-
-  el.innerHTML = sorted.map(([nombre, cant], i) => {
-    const pct   = Math.round((cant / max) * 100);
-    const medal = i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : `${i + 1}.`;
-    return `<div style="margin-bottom:10px">
-      <div style="display:flex;justify-content:space-between;margin-bottom:3px;gap:8px">
-        <span style="font-size:13px;font-weight:${i===0?'600':'400'};overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1">${medal} ${_cpEsc(nombre)}</span>
-        <span style="font-size:13px;font-weight:600;color:var(--accent);white-space:nowrap">${cant}</span>
-      </div>
-      <div style="height:5px;background:var(--border);border-radius:3px">
-        <div style="height:5px;background:var(--accent);border-radius:3px;width:${pct}%"></div>
-      </div>
-    </div>`;
-  }).join('');
+  el.innerHTML = '<div class="cp-rk">' + sorted.map(([nombre, cant], i) => {
+    const pct = Math.round((cant / max) * 100);
+    return `<div class="cp-rr"><div class="cp-rr__l"><span><u class="${i < 3 ? 'p' : ''}">${i + 1}</u>${_cpEsc(nombre)}</span><b>${cant}</b></div><div class="cp-rr__tr"><div class="cp-rr__fl" style="width:${pct}%"></div></div></div>`;
+  }).join('') + '</div>';
 }
 
 // ════════════════════════════════════════════════════════════════
@@ -421,7 +382,7 @@ function renderCpHistorial() {
   }
 
   if (filtradas.length === 0) {
-    cont.innerHTML = '<div style="text-align:center;color:var(--text3);padding:32px 0;font-size:13px">Sin resultados para este período</div>';
+    cont.innerHTML = '<div style="text-align:center;color:var(--text3);padding:32px 0;font-size:calc(13px*var(--fs,1))">Sin resultados para este período</div>';
     return;
   }
 
@@ -440,35 +401,21 @@ function renderCpHistorial() {
     grupos[iso].items.push(c);
   });
 
-  const listHTML = gruposOrder.map((iso, idx) => {
+  const listHTML = gruposOrder.map((iso) => {
     const { label, items } = grupos[iso];
-    // Capitalizar primera letra del día
     const labelCap = label.charAt(0).toUpperCase() + label.slice(1);
     return `
-      <div style="margin-top:${idx === 0 ? '0' : '32px'}">
-        <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px">
-          <span style="
-            background:var(--accent);color:#fff;
-            font-size:11px;font-weight:600;
-            padding:3px 10px;border-radius:99px;
-            white-space:nowrap;letter-spacing:0.3px;
-          ">${labelCap}</span>
-          <span style="flex:1;height:1px;background:var(--border2)"></span>
-          <span style="font-size:11px;color:var(--text3);white-space:nowrap">${items.length} consulta${items.length !== 1 ? 's' : ''}</span>
-        </div>
-        <div style="display:flex;flex-direction:column;gap:8px">
-          ${items.map(c => _cpRenderRow(c)).join('')}
-        </div>
-      </div>`;
+      <div class="cp-dt"><span class="c">${labelCap}</span><i></i><small>${items.length} consulta${items.length !== 1 ? 's' : ''}</small></div>
+      ${items.map(c => _cpRenderRow(c)).join('')}`;
   }).join('');
 
   const btnMas = hayMas
     ? `<div style="text-align:center;padding:12px 0">
          <button onclick="cpHistCargarMas()"
            style="border:1px solid var(--border2);background:transparent;color:var(--text2);
-                  font-size:13px;font-family:inherit;padding:7px 20px;border-radius:8px;cursor:pointer">
+                  font-size:calc(13px*var(--fs,1));font-family:inherit;padding:7px 20px;border-radius:8px;cursor:pointer">
            Cargar más
-           <span style="color:var(--text3);font-size:12px">(${filtradas.length - _cpHistPage} restantes)</span>
+           <span style="color:var(--text3);font-size:calc(12px*var(--fs,1))">(${filtradas.length - _cpHistPage} restantes)</span>
          </button>
        </div>`
     : '';
@@ -480,50 +427,19 @@ function renderCpHistorial() {
 function _cpRenderRow(c) {
   const hora = new Date(c.timestamp).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hour12: false });
   const cat  = [c.categoria, c.subtema].filter(Boolean).join(' › ') || '—';
-  const tags = [];
-  if (c.repetida === 'si')
-    tags.push(`<span style="background:rgba(220,38,38,0.12);color:var(--red,#c0392b);font-size:10px;padding:2px 6px;border-radius:4px">Repetida</span>`);
-  if (c.remota)
-    tags.push(`<span style="background:var(--surface2);color:var(--text3);font-size:10px;padding:2px 6px;border-radius:4px">Remota</span>`);
-  if (c.tiempo)
-    tags.push(`<span style="background:var(--surface2);color:var(--text3);font-size:10px;padding:2px 6px;border-radius:4px">⏱ ${typeof fmtHHMM === 'function' ? fmtHHMM(c.tiempo) : parseFloat(c.tiempo).toFixed(2) + 'h'}</span>`);
-
+  const meta = [];
+  if (c.repetida === 'si') meta.push('Repetida');
+  if (c.remota) meta.push('Remota');
+  if (c.tiempo) meta.push(typeof fmtHHMM === 'function' ? fmtHHMM(c.tiempo) : parseFloat(c.tiempo).toFixed(2) + 'h');
   return `
-    <div onclick="_cpAbrirDetalle('${c.id}')" style="
-      background:var(--surface2,rgba(255,255,255,0.03));
-      border:1px solid var(--border2);
-      border-radius:10px;
-      padding:12px 14px;
-      display:flex;gap:14px;
-      cursor:pointer;
-      transition:border-color .15s, background .15s;
-    "
-    onmouseenter="this.style.borderColor='var(--accent)';this.style.background='var(--surface3,rgba(255,255,255,0.06))'"
-    onmouseleave="this.style.borderColor='var(--border2)';this.style.background='var(--surface2,rgba(255,255,255,0.03))'">
-      <!-- Hora -->
-      <div style="flex-shrink:0;width:38px;display:flex;align-items:center;justify-content:center">
-        <span style="font-size:12px;color:var(--text3);font-weight:500;font-variant-numeric:tabular-nums;white-space:nowrap">${hora}</span>
+    <div class="cp-hi" onclick="_cpAbrirDetalle('${c.id}')">
+      <div class="h">${hora}</div>
+      <div class="b">
+        <div class="t1"><b>${_cpEsc(c.cliente || '—')}</b><em>${_cpEsc(cat)}</em>${meta.length ? `<small>${meta.join(' · ')}</small>` : ''}</div>
+        ${c.descripcion ? `<p>${_cpEsc(c.descripcion)}</p>` : ''}
+        <div class="a">${_cpEsc(c.asesor || '—')}${c.contacto ? ` · <b>${_cpEsc(c.contacto)}</b>` : ''}</div>
       </div>
-      <!-- Separador vertical -->
-      <div style="flex-shrink:0;width:1px;background:var(--border2);border-radius:1px;align-self:stretch"></div>
-      <!-- Contenido -->
-      <div style="flex:1;min-width:0">
-        <div style="display:flex;align-items:baseline;gap:6px;margin-bottom:5px;flex-wrap:wrap">
-          <span style="font-weight:700;font-size:13px">${_cpEsc(c.cliente || '—')}</span>
-          <span style="font-size:12px;color:var(--accent);font-weight:500">${_cpEsc(cat)}</span>
-          ${tags.length ? `<span style="display:inline-flex;gap:4px;flex-wrap:wrap">${tags.join('')}</span>` : ''}
-        </div>
-        ${c.descripcion ? `
-          <div style="font-size:12px;color:var(--text2);line-height:1.5;margin-bottom:6px;
-               overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%">
-            ${_cpEsc(c.descripcion)}
-          </div>` : ''}
-        <div style="font-size:11px;color:var(--text3)">${_cpEsc(c.asesor || '—')}${c.contacto ? ` · <span style="color:#ea580c;font-weight:600">👤 ${_cpEsc(c.contacto)}</span>` : ''}</div>
-      </div>
-      <!-- Ícono indicador -->
-      <div style="flex-shrink:0;display:flex;align-items:center">
-        <span style="font-size:14px;color:var(--text3)">›</span>
-      </div>
+      <svg class="go" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>
     </div>`;
 }
 
@@ -563,117 +479,42 @@ function _cpAbrirDetalle(id) {
   };
   const tipoLabel = tipoLabels[c.tipoConsulta] || c.tipoConsulta || '—';
 
-  // HTML del modal
+  // HTML del modal (mismo diseño que el detalle de consulta del portal de clientes)
   const overlay = document.createElement('div');
   overlay.id = 'cp-detalle-overlay';
-  overlay.style.cssText = `
-    position:fixed;inset:0;z-index:3000;
-    background:rgba(0,0,0,0.55);
-    display:flex;align-items:center;justify-content:center;
-    padding:16px;
-  `;
+  overlay.style.cssText = 'position:fixed;inset:0;z-index:3000;background:rgba(8,8,12,0.62);display:flex;align-items:center;justify-content:center;padding:16px;';
+  overlay.addEventListener('mousedown', (e) => { if (e.target === overlay) cerrarDetalleConsulta(); });
+
+  const tile = (k, v) => v ? `<div class="gx-ti"><small>${k}</small><b>${v}</b></div>` : '';
+  const tiempoTxt = c.tiempo ? (typeof fmtHHMM === 'function' ? fmtHHMM(c.tiempo) : parseFloat(c.tiempo).toFixed(2) + 'h') : '';
 
   overlay.innerHTML = `
-    <div style="
-      background:var(--surface);
-      border:1px solid var(--border2);
-      border-radius:14px;
-      width:100%;max-width:520px;
-      max-height:90vh;overflow-y:auto;scrollbar-color:var(--border2) transparent;scrollbar-width:thin;
-      padding:24px;
-      position:relative;
-    ">
-      <!-- Header -->
-      <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:20px;gap:12px">
-        <div>
-          <div style="font-size:17px;font-weight:700;margin-bottom:3px">${_cpEsc(c.cliente || '—')}</div>
-          <div style="font-size:12px;color:var(--text3)">${fechaCap}</div>
-        </div>
-        <button onclick="cerrarDetalleConsulta()" style="
-          background:transparent;border:none;cursor:pointer;
-          color:var(--text3);font-size:20px;padding:0 4px;line-height:1;
-          flex-shrink:0;margin-top:2px;
-        ">✕</button>
+    <div class="gx-box" role="dialog" aria-modal="true">
+      <button class="gx-x" type="button" onclick="cerrarDetalleConsulta()" aria-label="Cerrar">✕</button>
+      <div class="gx-eb">${_cpEsc(c.cliente || '—')} · ${_cpEsc(fechaCap)}</div>
+      <h2 class="gx-t">${_cpEsc(c.subtema || c.categoria || 'Consulta')}</h2>
+      <div class="gx-ch">
+        ${c.categoria ? `<span class="gx-chip">${_cpEsc(c.categoria)}</span>` : ''}
+        <span class="gx-chip gx-chip--tipo">${_cpEsc(tipoLabel)}</span>
+        ${c.repetida === 'si' ? '<span class="gx-chip gx-chip--rep">↻ Repetida</span>' : ''}
+        ${c.remota ? '<span class="gx-chip">🖥 Conexión remota</span>' : ''}
       </div>
-
-      <!-- Campos -->
-      <div style="display:flex;flex-direction:column;gap:14px">
-
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
-          <div>
-            <div style="font-size:10px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px">Asesor</div>
-            <div style="font-size:13px">${_cpEsc(c.asesor || '—')}</div>
-          </div>
-          <div>
-            <div style="font-size:10px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px">Consultó (liquidador)</div>
-            <div style="font-size:13px">${c.contacto ? '👤 ' + _cpEsc(c.contacto) : '—'}</div>
-          </div>
-          <div>
-            <div style="font-size:10px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px">Tipo</div>
-            <div style="font-size:13px">${_cpEsc(tipoLabel)}</div>
-          </div>
-        </div>
-
-        <div>
-          <div style="font-size:10px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px">Categoría</div>
-          <div style="font-size:13px;color:var(--accent)">${_cpEsc(cat)}</div>
-        </div>
-
-        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px">
-          <div>
-            <div style="font-size:10px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px">Repetida</div>
-            <div style="font-size:13px">${c.repetida === 'si' ? '⚠️ Sí' : 'No'}</div>
-          </div>
-          <div>
-            <div style="font-size:10px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px">Remota</div>
-            <div style="font-size:13px">${c.remota ? '🖥 Sí' : 'No'}</div>
-          </div>
-          <div>
-            <div style="font-size:10px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px">Tiempo</div>
-            <div style="font-size:13px">${c.tiempo ? `⏱ ${typeof fmtHHMM === 'function' ? fmtHHMM(c.tiempo) : parseFloat(c.tiempo).toFixed(2) + 'h'}` : '—'}</div>
-          </div>
-        </div>
-
-        ${c.descripcion ? `
-        <div>
-          <div style="font-size:10px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px">Detalle del problema</div>
-          <div style="
-            font-size:13px;color:var(--text2);line-height:1.6;
-            background:var(--surface2);border:1px solid var(--border2);
-            border-radius:8px;padding:10px 12px;
-          ">${_cpEsc(c.descripcion)}</div>
-        </div>` : ''}
-
-        ${solTitulo ? `
-        <div>
-          <div style="font-size:10px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px">Solución utilizada</div>
-          <div style="
-            background:rgba(34,197,94,0.07);border:1px solid rgba(34,197,94,0.25);
-            border-radius:8px;padding:12px 14px;
-          ">
-            ${solPasos.length ? `
-            <ol style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px">
-              ${solPasos.map(p => `<li style="font-size:13px;color:var(--text2);line-height:1.5">${_cpEsc(p)}</li>`).join('')}
-            </ol>` : `<div style="font-size:13px;color:var(--text2)">✅ ${_cpEsc(solTitulo)}</div>`}
-          </div>
-        </div>` : ''}
-
+      <div class="gx-grid">
+        ${tile('Consultó', c.contacto ? _cpEsc(c.contacto) : '—')}
+        ${tile('Atendió', _cpEsc(c.asesor || '—'))}
+        ${tile('Tiempo dedicado', tiempoTxt ? _cpEsc(tiempoTxt) : '—')}
       </div>
-
-      <!-- Footer -->
-      <div style="margin-top:24px;padding-top:16px;border-top:1px solid var(--border2);display:flex;justify-content:flex-end">
-        <button id="cp-detalle-del-btn" onclick="eliminarConsultaDesdeDetalle('${c.id}')" style="
-          background:transparent;
-          border:1px solid var(--red,#c0392b);
-          color:var(--red,#c0392b);
-          font-size:13px;font-family:inherit;
-          padding:7px 16px;border-radius:8px;cursor:pointer;
-          transition:background .15s,color .15s;
-        "
-        onmouseenter="this.style.background='var(--red,#c0392b)';this.style.color='#fff'"
-        onmouseleave="this.style.background='transparent';this.style.color='var(--red,#c0392b)'">
-          🗑 Eliminar consulta
-        </button>
+      ${c.descripcion ? `<div class="gx-sec"><h4>Detalle del problema</h4><p class="gx-tx">${_cpEsc(c.descripcion)}</p></div>` : ''}
+      ${solTitulo ? `
+      <div class="gx-sec"><h4>Solución utilizada</h4>
+        <div class="gx-sol">
+          ${solPasos.length
+            ? `<ol class="gx-pasos">${solPasos.map(p => `<li>${_cpEsc(p)}</li>`).join('')}</ol>`
+            : `<p class="gx-tx" style="color:var(--text)">${_cpEsc(solTitulo)}</p>`}
+        </div>
+      </div>` : ''}
+      <div class="gx-pie">
+        <button id="cp-detalle-del-btn" class="gx-del" type="button" onclick="eliminarConsultaDesdeDetalle('${c.id}')">🗑 Eliminar consulta</button>
       </div>
     </div>
   `;
@@ -923,22 +764,42 @@ function _cpRenderVolumenChart() {
   if (elSub)    elSub.textContent    = sub;
 
   const accentColor = (getComputedStyle(document.documentElement).getPropertyValue('--accent') || '').trim() || '#2d2d8e';
-  const pointBg     = data.map((_, i) => i === todayIdx ? accentColor : 'transparent');
-  const pointRadius = data.map((_, i) => i === todayIdx ? 5 : 0);
+  const pointBg     = data.map((_, i) => i === todayIdx ? accentColor : '#2a2628');
+  const pointRadius = data.map((_, i) => i === todayIdx ? 5.5 : (data.length <= 14 ? 3 : 0));
   const pointHover  = data.map((_, i) => i === todayIdx ? 6 : 4);
 
+  // Estilo del rediseño: degradé bajo la línea, grilla punteada y etiqueta "N hoy" sobre el punto destacado
+  const _oscuro = document.documentElement.getAttribute('data-theme') === 'dark';
+  const _txt = _oscuro ? '#8d837d' : 'rgba(35,30,34,.55)', _grid = _oscuro ? 'rgba(255,255,255,.08)' : 'rgba(35,30,34,.1)';
+  const _relleno = (c) => { const a = c.chart.chartArea; if (!a) return accentColor + '33'; const g = c.chart.ctx.createLinearGradient(0, a.top, 0, a.bottom); g.addColorStop(0, accentColor + '52'); g.addColorStop(1, accentColor + '00'); return g; };
   if (!_cpChartVolumen) {
+    const _plugTag = {
+      id: 'cpTag',
+      afterDatasetsDraw(ch) {
+        const i = ch._cpHoy; if (i == null || i < 0) return;
+        const p = ch.getDatasetMeta(0).data[i]; if (!p) return;
+        const { ctx: x } = ch, txt = ch.data.datasets[0].data[i] + (ch._cpEsAnio ? '' : ' hoy');
+        x.save(); x.font = '600 11px sans-serif'; const w = x.measureText(txt).width + 22;
+        let bx = p.x - w / 2; const max = ch.chartArea.right + 10 - w; if (bx > max) bx = max;
+        const by = p.y - 34;
+        x.fillStyle = document.documentElement.getAttribute('data-theme') === 'dark' ? '#f6f1ec' : '#231e22';
+        x.beginPath(); x.roundRect(bx, by, w, 22, 11); x.fill();
+        x.fillStyle = document.documentElement.getAttribute('data-theme') === 'dark' ? '#1c1a1c' : '#fff'; x.textAlign = 'center'; x.fillText(txt, bx + w / 2, by + 15);
+        x.restore();
+      },
+    };
     _cpChartVolumen = new Chart(ctx, {
+      plugins: [_plugTag],
       type: 'line',
       data: {
         labels: [],
         datasets: [{
           data: [],
           borderColor: accentColor,
-          backgroundColor: accentColor + '1a',
+          backgroundColor: _relleno,
           fill: true,
-          tension: 0.35,
-          borderWidth: 2,
+          tension: 0.4,
+          borderWidth: 2.5,
           pointBackgroundColor: [],
           pointBorderColor: accentColor,
           pointBorderWidth: 2,
@@ -949,9 +810,11 @@ function _cpRenderVolumenChart() {
       options: {
         responsive: true,
         maintainAspectRatio: false,
+        layout: { padding: { top: 30, right: 10 } },
         plugins: {
           legend: { display: false },
           tooltip: {
+            backgroundColor: 'rgba(22,19,23,.92)', borderColor: 'rgba(255,255,255,.2)', borderWidth: .5, padding: 10, cornerRadius: 10, displayColors: false,
             callbacks: {
               label: (item) => item.parsed.y + (item.parsed.y === 1 ? ' consulta' : ' consultas')
             }
@@ -959,11 +822,12 @@ function _cpRenderVolumenChart() {
         },
         scales: {
           y: {
-            beginAtZero: true,
-            grid: { color: 'rgba(148,163,184,0.12)' },
-            ticks: { color: '#9e9e99', font: { size: 11 }, stepSize: 1, precision: 0 }
+            beginAtZero: true, grace: '8%',
+            grid: { color: () => (document.documentElement.getAttribute('data-theme') === 'dark' ? 'rgba(255,255,255,.08)' : 'rgba(35,30,34,.1)'), drawTicks: false },
+            border: { display: false, dash: [3, 5] },
+            ticks: { color: () => (document.documentElement.getAttribute('data-theme') === 'dark' ? '#8d837d' : 'rgba(35,30,34,.55)'), font: { size: 10.5 }, maxTicksLimit: 5, precision: 0, padding: 8 }
           },
-          x: { grid: { display: false }, ticks: { color: '#9e9e99', font: { size: 11 }, maxRotation: 0, autoSkip: true, maxTicksLimit: 12 } }
+          x: { grid: { display: false }, border: { display: false }, ticks: { color: () => (document.documentElement.getAttribute('data-theme') === 'dark' ? '#8d837d' : 'rgba(35,30,34,.55)'), font: { size: 10.5 }, maxRotation: 0, autoSkip: true, maxTicksLimit: 12 } }
         }
       }
     });
@@ -972,7 +836,8 @@ function _cpRenderVolumenChart() {
   _cpChartVolumen.data.labels                          = labels;
   _cpChartVolumen.data.datasets[0].data                 = data;
   _cpChartVolumen.data.datasets[0].borderColor          = accentColor;
-  _cpChartVolumen.data.datasets[0].backgroundColor      = accentColor + '1a';
+  _cpChartVolumen.data.datasets[0].backgroundColor      = _relleno;
+  _cpChartVolumen._cpHoy = todayIdx; _cpChartVolumen._cpEsAnio = (_cpVolPeriodo === 'anio');
   _cpChartVolumen.data.datasets[0].pointBorderColor     = accentColor;
   _cpChartVolumen.data.datasets[0].pointBackgroundColor = pointBg;
   _cpChartVolumen.data.datasets[0].pointRadius          = pointRadius;
@@ -1005,7 +870,7 @@ function _cpRenderMesSparkline() {
   }
   if (data.length === 0) data.push(0);
 
-  const greenColor = (getComputedStyle(document.documentElement).getPropertyValue('--green') || '').trim() || '#2d6a2d';
+  const greenColor = document.documentElement.getAttribute('data-theme') === 'dark' ? '#bdb2ab' : 'rgba(35,30,34,.5)';
 
   if (!_cpChartSparkline) {
     _cpChartSparkline = new Chart(ctx, {
@@ -1077,7 +942,7 @@ function _cpEsc(str) {
   s.id = 'cp-styles';
   s.textContent = `
     .cp-range-btn, .cp-hist-btn {
-      padding: 4px 10px; font-size: 12px; font-family: inherit;
+      padding: 4px 10px; font-size: calc(12px*var(--fs,1)); font-family: inherit;
       border: none; cursor: pointer; background: transparent; color: var(--text2);
       transition: background .12s, color .12s;
     }
@@ -1086,13 +951,13 @@ function _cpEsc(str) {
     }
     .cp-nav-btn {
       border: 1px solid var(--border2); background: transparent; color: var(--text2);
-      border-radius: 6px; padding: 3px 8px; font-size: 13px; cursor: pointer;
+      border-radius: 6px; padding: 3px 8px; font-size: calc(13px*var(--fs,1)); cursor: pointer;
       transition: background .12s;
     }
     .cp-nav-btn:hover:not(:disabled) { background: var(--surface2); }
     .cp-nav-btn:disabled { opacity: 0.35; cursor: default; }
     .cp-period-label {
-      font-size: 12px; color: var(--text3); font-weight: 500; min-width: 120px; text-align: center;
+      font-size: calc(12px*var(--fs,1)); color: var(--text3); font-weight: 500; min-width: 120px; text-align: center;
     }
   `;
   document.head.appendChild(s);

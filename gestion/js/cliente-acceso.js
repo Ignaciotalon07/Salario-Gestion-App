@@ -23,7 +23,7 @@ function _acModal() {
   m.className = 'kb-modal-overlay';
   m.style.display = 'none';
   m.onclick = ev => { if (ev.target === m) accesoCerrar(); };
-  m.innerHTML = '<div class="kb-modal acp"><div class="acp__head"><div><div class="acp__t">🔑 Acceso a Salario Clientes</div><div class="acp__s" id="acp-cli"></div></div><button class="kb-modal-close" onclick="accesoCerrar()" style="font-size:18px">✕</button></div><div class="acp__body" id="acp-body"></div></div>';
+  m.innerHTML = '<div class="kb-modal acp"><div class="acp__head"><div><div class="acp__t">🔑 Acceso a Salario Clientes</div><div class="acp__s" id="acp-cli"></div></div><button class="kb-modal-close" onclick="accesoCerrar()" style="font-size:calc(18px*var(--fs,1))">✕</button></div><div class="acp__body" id="acp-body"></div></div>';
   document.body.appendChild(m);
   return m;
 }

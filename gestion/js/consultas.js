@@ -237,8 +237,8 @@ function onTipoConsultaChange() {
   const lblArch = document.getElementById('r-archivos-label');
   if (lblArch) {
     lblArch.innerHTML = esImpl
-      ? 'Archivos adjuntos <span style="font-size:11px;color:var(--text3);font-weight:400">(opcional — quedan en el registro del cliente)</span>'
-      : 'Archivos adjuntos a la solución <span style="font-size:11px;color:var(--text3);font-weight:400">(opcional — se guardan en la base de soluciones)</span>';
+      ? 'Archivos adjuntos <span style="font-size:calc(11px*var(--fs,1));color:var(--text3);font-weight:400">(opcional — quedan en el registro del cliente)</span>'
+      : 'Archivos adjuntos a la solución <span style="font-size:calc(11px*var(--fs,1));color:var(--text3);font-weight:400">(opcional — se guardan en la base de soluciones)</span>';
   }
 
   // Label de descripción y placeholder
@@ -1051,13 +1051,13 @@ function filtrarClienteSearch() {
     : opciones;
 
   if (filtradas.length === 0) {
-    dropdown.innerHTML = `<div style="padding:10px 14px;color:var(--text3);font-size:13px">Sin resultados</div>`;
+    dropdown.innerHTML = `<div style="padding:10px 14px;color:var(--text3);font-size:calc(13px*var(--fs,1))">Sin resultados</div>`;
   } else {
     dropdown.innerHTML = filtradas.map(n => `
       <div
         class="cliente-search-opt"
         onmousedown="elegirClienteSearch('${n.replace(/'/g, "\\'")}')"
-        style="padding:9px 14px;cursor:pointer;font-size:13px;border-radius:6px"
+        style="padding:9px 14px;cursor:pointer;font-size:calc(13px*var(--fs,1));border-radius:6px"
       >${n}</div>`).join('');
   }
   // Forzar fondo sólido tomando el color computado del body/html
@@ -1238,7 +1238,7 @@ function _renderConsultaArchivos() {
 
   container.innerHTML = `
     <div style="display:flex;flex-direction:column;gap:6px;margin-bottom:8px">
-      ${_consultaArchivosStaged.length > 0 ? listaHTML : '<div style="font-size:12px;color:var(--text3)">Sin archivos.</div>'}
+      ${_consultaArchivosStaged.length > 0 ? listaHTML : '<div style="font-size:calc(12px*var(--fs,1));color:var(--text3)">Sin archivos.</div>'}
     </div>
     <button type="button" class="btn-sm" onclick="_abrirSelectorArchivoConsulta()">+ Adjuntar archivo</button>`;
 }

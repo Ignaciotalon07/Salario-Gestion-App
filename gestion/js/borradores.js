@@ -287,11 +287,14 @@ function _renderChatBorrador(b) {
         <div class="mc-chat-meta">${msgs.length} mensajes · WhatsApp</div>
       </div>
     </div>
-    <div class="mc-chat-body">${cuerpo || '<div style="color:var(--text3);font-size:12px;padding:12px 0">Sin mensajes.</div>'}</div>`;
+    <div class="mc-chat-body">${cuerpo || '<div style="color:var(--text3);font-size:calc(12px*var(--fs,1));padding:12px 0">Sin mensajes.</div>'}</div>`;
 
   shell.classList.add('mc-shell--dual');
   const sub = document.getElementById('mc-sub');
   if (sub) sub.textContent = b.ia_generado ? '✨ Resumen redactado con IA — revisalo y completá lo que falta' : 'Datos precargados desde el chat — revisalos y completá lo que falta';
+  // Cartelito: en modo borrador pide revisar todo antes de guardar
+  const tip = document.getElementById('r-tip-repetida');
+  if (tip) { if (!tip.dataset.orig) tip.dataset.orig = tip.textContent.trim(); tip.textContent = 'Revisá y controlá que todo esté bien antes de guardar la consulta: cliente, categoría, tiempo, descripción y solución.'; }
   const otra = document.getElementById('btn-guardar-otra');
   if (otra) otra.style.display = 'none';
   const desc = document.getElementById('btn-descartar-borrador');
@@ -310,6 +313,8 @@ function borradorLimpiarModal() {
   if (panel) panel.innerHTML = '';
   const sub = document.getElementById('mc-sub');
   if (sub) sub.textContent = 'Completá después de cada atención por WhatsApp';
+  const tip = document.getElementById('r-tip-repetida');
+  if (tip && tip.dataset.orig) tip.textContent = tip.dataset.orig;
   const otra = document.getElementById('btn-guardar-otra');
   if (otra) otra.style.display = '';
   const desc = document.getElementById('btn-descartar-borrador');

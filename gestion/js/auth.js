@@ -26,12 +26,38 @@ async function bootAuth() {
       return;
     }
 
+    // Acceso elegido en el login (Equipo / Clientes). Solo existe justo después de iniciar sesión;
+    // una sesión que ya estaba abierta no lo tiene y entra directo a lo que le corresponde.
+    let modo = null;
+    try { modo = sessionStorage.getItem('login-modo'); } catch (e) { /* sin almacenamiento */ }
+
+    // Rechaza el ingreso: cierra la sesión y avisa en el login
+    const rechazarAcceso = async (msg) => {
+      try { sessionStorage.setItem('login-aviso', msg); } catch (e) { /* sin almacenamiento */ }
+      await sb().auth.signOut();
+      try { sessionStorage.removeItem('login-modo'); } catch (e) { /* sin almacenamiento */ }
+      const errEl = document.getElementById('login-error');
+      if (errEl) { errEl.textContent = msg; errEl.style.display = 'block'; }
+      currentMember = null;
+      overlay.style.display = 'flex';
+      app.style.display = 'none';
+    };
+
     // Buscar en team_members y guardar la fila
     const member = await fetchTeamMember(user.email);
+    if (member && modo === 'clientes') {
+      await rechazarAcceso('Esta cuenta es del equipo y no está habilitada para el acceso de Clientes. Ingresá por "Equipo".');
+      return;
+    }
     if (!member) {
       // Login único: si no es del equipo pero es un cliente con acceso, va a su app (Clientes)
       const { data: cli } = await sb().from('portal_mi_cliente').select('id').maybeSingle();
+      if (cli && modo === 'equipo') {
+        await rechazarAcceso('Esta cuenta es de un cliente y no está habilitada para el acceso del Equipo. Ingresá por "Clientes".');
+        return;
+      }
       if (cli) {
+        try { sessionStorage.removeItem('login-modo'); } catch (e) { /* sin almacenamiento */ }
         window.location.replace('portal.html');
         return;
       }
@@ -48,6 +74,7 @@ async function bootAuth() {
       return;
     }
 
+    try { sessionStorage.removeItem('login-modo'); } catch (e) { /* sin almacenamiento */ }
     currentMember = member;
     // Guardar email del auth en variable global accesible desde cualquier módulo
     window._currentAuthEmail = (user.email || '').toLowerCase();

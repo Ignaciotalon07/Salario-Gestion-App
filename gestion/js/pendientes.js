@@ -296,7 +296,7 @@ function renderPendientes() {
     const txt = viewMode === 'mis'
       ? 'No tenes pendientes activos. Buen trabajo.'
       : 'No hay pendientes activos en el equipo.';
-    list.innerHTML = `<div class="card" style="text-align:center;color:var(--text3);padding:40px"><div style="font-size:14px">${txt}</div></div>`;
+    list.innerHTML = `<div class="card" style="text-align:center;color:var(--text3);padding:40px"><div style="font-size:calc(14px*var(--fs,1))">${txt}</div></div>`;
       return;
   }
 
@@ -640,7 +640,7 @@ function renderPendienteCard(p, enDrawer) {
       <div class="card-header-row" style="margin-bottom:12px">
         <div class="identity-row identity-row--top">
           ${p.interno
-            ? `<div class="av" style="margin-top:2px;background:var(--amber-bg,#fef8ee);color:var(--amber,#b45309);font-size:11px;font-weight:700">CF</div>`
+            ? `<div class="av" style="margin-top:2px;background:var(--amber-bg,#fef8ee);color:var(--amber,#b45309);font-size:calc(11px*var(--fs,1));font-weight:700">CF</div>`
             : `<div class="av av-${p.tipo}" style="margin-top:2px">${p.iniciales}</div>`
           }
           <div>
@@ -673,7 +673,7 @@ function renderPendienteCard(p, enDrawer) {
           // En mobile se oculta (clase pend-tipo-top): el borde izquierdo de
           // la tarjeta ya comunica el mismo color/tipo, así que acá era una
           // pastilla de color redundante compitiendo por atención.
-          return `<span class="pend-tipo-top" style="flex-shrink:0;font-size:11px;font-weight:600;color:${col};background:${tipoColor.bg};border:1px solid ${col}33;border-radius:6px;padding:3px 10px;white-space:nowrap">${label}</span>`;
+          return `<span class="pend-tipo-top" style="flex-shrink:0;font-size:calc(11px*var(--fs,1));font-weight:600;color:${col};background:${tipoColor.bg};border:1px solid ${col}33;border-radius:6px;padding:3px 10px;white-space:nowrap">${label}</span>`;
         })()}
       </div>
       ${(() => {
@@ -714,15 +714,15 @@ function renderPendienteCard(p, enDrawer) {
               <div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border)">
                 <!-- Tarea: número + nombre -->
                 <div style="display:flex;align-items:baseline;gap:8px;margin-bottom:8px">
-                  <span style="font-size:10px;text-transform:uppercase;letter-spacing:.6px;color:var(--text3);flex-shrink:0">Tarea</span>
-                  <span style="background:#f59e0b;color:#000;font-size:10px;font-weight:800;border-radius:4px;padding:1px 6px;flex-shrink:0">${String(implTareaInfo.orden).padStart(2,'0')}</span>
-                  <span style="font-size:13px;font-weight:700;color:var(--text1);line-height:1.3">${escapeHtml(implTareaInfo.nombre)}</span>
+                  <span style="font-size:calc(10px*var(--fs,1));text-transform:uppercase;letter-spacing:.6px;color:var(--text3);flex-shrink:0">Tarea</span>
+                  <span style="background:#f59e0b;color:#000;font-size:calc(10px*var(--fs,1));font-weight:800;border-radius:4px;padding:1px 6px;flex-shrink:0">${String(implTareaInfo.orden).padStart(2,'0')}</span>
+                  <span style="font-size:calc(13px*var(--fs,1));font-weight:700;color:var(--text1);line-height:1.3">${escapeHtml(implTareaInfo.nombre)}</span>
                 </div>
                 <!-- Meta: fase · duración · vence -->
                 <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
-                  <span style="font-size:11px;color:var(--text3)">Fase: <span style="color:var(--text2);font-weight:500">${implTareaInfo.fase}</span></span>
-                  ${implTareaInfo.duracionDias ? `<span style="color:var(--border2);font-size:11px">·</span><span style="font-size:11px;color:var(--text3)">Duración: <span style="color:var(--text2);font-weight:500">${implTareaInfo.duracionDias} día${implTareaInfo.duracionDias !== 1 ? 's' : ''}</span></span>` : ''}
-                  ${venceTxt ? `<span style="color:var(--border2);font-size:11px">·</span><span style="font-size:11px;color:var(--text3)">Vence el: <span style="color:${venceColor};font-weight:500">${venceTxt}</span></span>` : ''}
+                  <span style="font-size:calc(11px*var(--fs,1));color:var(--text3)">Fase: <span style="color:var(--text2);font-weight:500">${implTareaInfo.fase}</span></span>
+                  ${implTareaInfo.duracionDias ? `<span style="color:var(--border2);font-size:calc(11px*var(--fs,1))">·</span><span style="font-size:calc(11px*var(--fs,1));color:var(--text3)">Duración: <span style="color:var(--text2);font-weight:500">${implTareaInfo.duracionDias} día${implTareaInfo.duracionDias !== 1 ? 's' : ''}</span></span>` : ''}
+                  ${venceTxt ? `<span style="color:var(--border2);font-size:calc(11px*var(--fs,1))">·</span><span style="font-size:calc(11px*var(--fs,1));color:var(--text3)">Vence el: <span style="color:${venceColor};font-weight:500">${venceTxt}</span></span>` : ''}
                 </div>
               </div>`;
             })() : `<div class="pendiente-desc">${p.descripcion}</div>`}
@@ -1274,8 +1274,8 @@ function abrirModalCierrePendiente(p, btn) {
           <span style="color:var(--red);margin-left:2px">*</span>
         </label>
         <input type="text" id="cierre-tiempo" placeholder="Ej: 0.30 = 30min · 1.45 = 1h 45min" min="0"
-          style="font-size:15px;font-weight:600" />
-        <div style="font-size:11px;color:var(--text3);margin-top:5px">
+          style="font-size:calc(15px*var(--fs,1));font-weight:600" />
+        <div style="font-size:calc(11px*var(--fs,1));color:var(--text3);margin-top:5px">
           Obligatorio. Nos permite medir cuánto consume cada cliente.
         </div>
       </div>
@@ -1285,7 +1285,7 @@ function abrirModalCierrePendiente(p, btn) {
       <div class="form-group" style="margin-bottom:18px">
         <label class="fl">🐛 ¿Qué se programó? <span style="color:var(--red);margin-left:2px">*</span></label>
         <textarea id="cierre-prog-realizada" placeholder="Describí qué fue lo que se desarrolló o modificó para el cliente..."
-          style="min-height:80px;font-size:13px;resize:vertical"></textarea>
+          style="min-height:80px;font-size:calc(13px*var(--fs,1));resize:vertical"></textarea>
       </div>
       ` : `
       <!-- Repetida: solo soporte/comercial -->
@@ -1294,11 +1294,11 @@ function abrirModalCierrePendiente(p, btn) {
           🔁 ¿Es una consulta repetida?
           <span style="color:var(--red);margin-left:2px">*</span>
         </label>
-        <select id="cierre-repetida" style="font-size:13px">
+        <select id="cierre-repetida" style="font-size:calc(13px*var(--fs,1))">
           <option value="no">No — es una consulta nueva</option>
           <option value="si">Sí — el cliente ya consultó esto antes</option>
         </select>
-        <div style="font-size:11px;color:var(--text3);margin-top:5px">
+        <div style="font-size:calc(11px*var(--fs,1));color:var(--text3);margin-top:5px">
           Alimenta el % de repetición del cliente en el panel.
         </div>
       </div>
@@ -1307,7 +1307,7 @@ function abrirModalCierrePendiente(p, btn) {
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:18px">
         <div class="form-group" style="margin-bottom:0">
           <label class="fl">📎 Material enviado <span style="color:var(--red);margin-left:2px">*</span></label>
-          <select id="cierre-material" style="font-size:13px">
+          <select id="cierre-material" style="font-size:calc(13px*var(--fs,1))">
             <option value="ninguno">Ninguno</option>
             <option value="video">Video</option>
             <option value="pdf">PDF / imagen</option>
@@ -1316,7 +1316,7 @@ function abrirModalCierrePendiente(p, btn) {
         </div>
         <div class="form-group" style="margin-bottom:0">
           <label class="fl">🖥 Conexión remota <span style="color:var(--red);margin-left:2px">*</span></label>
-          <select id="cierre-remota" style="font-size:13px">
+          <select id="cierre-remota" style="font-size:calc(13px*var(--fs,1))">
             <option value="no">No — solo por chat</option>
             <option value="si">Sí — nos conectamos</option>
             <option value="llamada">Llamada de voz</option>
@@ -1333,11 +1333,11 @@ function abrirModalCierrePendiente(p, btn) {
           🔗 Elegir de la base de soluciones
         </button>
         <div style="margin-top:10px">
-          <div style="font-size:11px;color:var(--text3);margin-bottom:5px">
+          <div style="font-size:calc(11px*var(--fs,1));color:var(--text3);margin-bottom:5px">
             O escribí los pasos directamente — se van a guardar en la base de soluciones:
           </div>
           <textarea id="cierre-sol-nueva" placeholder="Paso 1: ...&#10;Paso 2: ...&#10;Paso 3: ..."
-            style="min-height:80px;font-size:12px;resize:vertical"></textarea>
+            style="min-height:80px;font-size:calc(12px*var(--fs,1));resize:vertical"></textarea>
         </div>
       </div>
       ` : ''}
@@ -1405,18 +1405,18 @@ function abrirModalCierreConHoras(p, btn, tipo) {
         <div class="form-group" style="margin-bottom:18px">
           <label class="fl">⏱ Horas trabajadas <span style="color:var(--red);margin-left:2px">*</span></label>
           <input type="text" id="cierre-prog-horas" placeholder="Ej: 0.30 = 30min · 1.45 = 1h 45min"
-            style="font-size:15px;font-weight:600" />
-          <div style="font-size:11px;color:var(--text3);margin-top:5px">Obligatorio. Impacta en las métricas del equipo.</div>
+            style="font-size:calc(15px*var(--fs,1));font-weight:600" />
+          <div style="font-size:calc(11px*var(--fs,1));color:var(--text3);margin-top:5px">Obligatorio. Impacta en las métricas del equipo.</div>
         </div>
         <div class="form-group">
           <label class="fl">📝 Detalle de lo realizado
             ${esInterno
-              ? '<span style="font-size:11px;color:var(--text3);font-weight:400"> (opcional)</span>'
+              ? '<span style="font-size:calc(11px*var(--fs,1));color:var(--text3);font-weight:400"> (opcional)</span>'
               : '<span style="color:var(--red);margin-left:2px">*</span>'}
           </label>
           <textarea id="cierre-prog-detalle"
             placeholder="${esInterno ? 'Si dejás vacío se usa la descripción del pendiente…' : 'Describí lo que se hizo…'}"
-            style="min-height:80px;font-size:13px;resize:vertical"></textarea>
+            style="min-height:80px;font-size:calc(13px*var(--fs,1));resize:vertical"></textarea>
         </div>
       </div>
       <div style="display:flex;gap:10px;justify-content:flex-end;padding-top:12px;border-top:1px solid var(--border);flex-shrink:0">
@@ -1583,8 +1583,8 @@ function renderSolucionElegidaCierre(solucionId) {
   cont.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;background:var(--green-bg);border-radius:8px;margin-bottom:8px';
   cont.innerHTML = `
     <div>
-      <div style="font-weight:600;font-size:13px">${escapeHtmlPend(s.titulo)}</div>
-      <div style="font-size:11px;color:var(--text3);margin-top:2px">
+      <div style="font-weight:600;font-size:calc(13px*var(--fs,1))">${escapeHtmlPend(s.titulo)}</div>
+      <div style="font-size:calc(11px*var(--fs,1));color:var(--text3);margin-top:2px">
         <span class="badge" style="background:${cat.bg};color:${cat.text}">${cat.label}</span>
         &middot; ${s.usos} uso${s.usos !== 1 ? 's' : ''}
       </div>
@@ -2475,7 +2475,7 @@ function actualizarSugerenciasKB(sourceId, targetId) {
           <div class="kb-sug-meta" style="display:flex;align-items:center;justify-content:space-between">
             <div>
               <div class="kb-sug-item__titulo">${escapeHtml(s.titulo)} <span class="kb-sug-cat">${escapeHtml(s.sub || '')}</span></div>
-              <div style="font-size:10px;color:var(--text3);margin-top:2px">${s.usos} uso${s.usos === 1 ? '' : 's'}</div>
+              <div style="font-size:calc(10px*var(--fs,1));color:var(--text3);margin-top:2px">${s.usos} uso${s.usos === 1 ? '' : 's'}</div>
             </div>
             <span class="kb-sug-usar-btn">✓ Usar esta</span>
           </div>
@@ -2540,13 +2540,13 @@ function filtrarPfClienteSearch() {
   dropdown.style.background = bg;
 
   if (filtradas.length === 0) {
-    dropdown.innerHTML = `<div style="padding:10px 14px;color:var(--text3);font-size:13px">Sin resultados</div>`;
+    dropdown.innerHTML = `<div style="padding:10px 14px;color:var(--text3);font-size:calc(13px*var(--fs,1))">Sin resultados</div>`;
   } else {
     dropdown.innerHTML = filtradas.map(n => `
       <div
         class="cliente-search-opt"
         onmousedown="elegirPfClienteSearch('${n.replace(/'/g, "\'")}')"
-        style="padding:9px 14px;cursor:pointer;font-size:13px;border-radius:6px"
+        style="padding:9px 14px;cursor:pointer;font-size:calc(13px*var(--fs,1));border-radius:6px"
       >${n}</div>`).join('');
   }
   dropdown.style.display = 'block';

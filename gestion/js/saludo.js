@@ -700,6 +700,9 @@ function renderSaludoPanel() {
   // van siempre primero; el resto conserva su orden.
   tiles.sort((a, b) => (b.prio ? 1 : 0) - (a.prio ? 1 : 0));
 
+  // Todos los avisos van a la campanita de novedades (arriba a la derecha); ya no se listan en el Panel general
+  if (typeof campanaActualizar === 'function') campanaActualizar(tiles);
+
   const notifTiles = tiles.filter(t => t.bucket === 'notif');
   const diaTiles = tiles.filter(t => t.bucket === 'dia');
 
@@ -817,8 +820,21 @@ function renderSaludoPanel() {
         <span class="saludo-cartelito__texto">${mensaje.texto}</span>
         ${mensaje.cta ? `<button class="saludo-cartelito__cta" onclick="${mensaje.cta.accion}">${mensaje.cta.label}</button>` : ''}
       </div>
-      ${tilesHTML}
     </div>`;
+
+  // ── Desktop: tarjeta "Tu día" (a la derecha del saludo) con los tres números que más importan ──
+  const heroLista = document.getElementById('hero-dia-lista');
+  if (heroLista) {
+    const nBorr = (typeof borradores !== 'undefined') ? borradores.length : 0;
+    const fila = (icono, texto, n, accion, rojo) => `
+      <button type="button" class="hero-dia__fila${n ? '' : ' hero-dia__fila--cero'}" onclick="${accion}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icono}</svg><span>${texto}</span><b class="${rojo && n ? 'hero-dia__n--rojo' : ''}">${n}</b>
+      </button>`;
+    heroLista.innerHTML =
+      fila('<path d="M21 12a8 8 0 01-11.6 7.1L4 20l1-4.6A8 8 0 1121 12z"/>', 'Consultas por registrar', nBorr, '_saludoIrAPorRegistrar()', false) +
+      fila('<circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5v.01"/>', 'Pendientes vencidos', misPendVencidos, '_saludoIrAPendientesVencidos()', true) +
+      fila('<circle cx="12" cy="13" r="7"/><path d="M12 9v4l2 2M5 4L3 6M19 4l2 2"/>', 'Tareas de impl. vencidas', misImplVencidas, '_saludoIrATareaVencida()', true);
+  }
 
   // ── Hoja de notificaciones: solo eventos (pendientes vencidos, items
   // nuevos del Repositorio, y a futuro "te asignaron un pendiente") — lo
@@ -987,6 +1003,20 @@ function _saludoIrAEquipoTab(tab, key) {
   setTimeout(() => { if (typeof renderSaludoPanel === 'function') renderSaludoPanel(); }, 100);
 }
 
+// Lleva a la tarea de implementación vencida más atrasada (la de fecha estimada más vieja) de la persona logueada
+function _saludoIrATareaVencida() {
+  const me = (typeof getCurrentUserName === 'function') ? getCurrentUserName() : null;
+  const arr = (typeof implTareas !== 'undefined') ? implTareas : [];
+  const vencidas = arr
+    .filter(t => t.asesor === me && typeof isTareaVencida === 'function' && isTareaVencida(t))
+    .sort((a, b) => new Date(a.fecha_estimada) - new Date(b.fecha_estimada));
+  if (!vencidas.length) { _saludoIrAImplMias(); return; }
+  const t = vencidas[0];
+  // irATareaImpl navega a Implementación, abre el cliente, despliega la fase y resalta la tarea
+  if (typeof irATareaImpl === 'function') irATareaImpl(t.id, t.cliente_id);
+  else _saludoIrAImplMias();
+}
+
 function _saludoIrAImplMias() {
   goTo(_saludoNavBtn('implementacion'), 'implementacion');
   setTimeout(() => {
@@ -1098,3 +1128,18 @@ function escapeHtmlSaludo(str) {
   if (!str) return '';
   return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 }
+
+
+// El subtítulo del Panel general (mes y "datos en tiempo real") lo escribe charts.js en #panel-page-sub:
+// se copia al encabezado del saludo del desktop cada vez que cambia.
+(function () {
+  const copiar = () => {
+    const o = document.getElementById('panel-page-sub'), d = document.getElementById('hero-sub');
+    if (o && d) d.textContent = o.textContent.split('—')[0].trim();   // solo mes y año
+  };
+  window.addEventListener('app-ready', () => {
+    copiar();
+    const o = document.getElementById('panel-page-sub');
+    if (o) new MutationObserver(copiar).observe(o, { childList: true, characterData: true, subtree: true });
+  });
+})();

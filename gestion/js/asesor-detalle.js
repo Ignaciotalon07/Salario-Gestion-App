@@ -137,7 +137,7 @@ function _renderAsesorHeader(nombre) {
   const iniciales = nombre.split(' ').map(p => p[0]).join('').substring(0, 2).toUpperCase();
   const mesRef   = _getAsesorMesRef();
 
-  const btnStyle = 'background:none;border:1px solid var(--border);border-radius:8px;padding:5px 12px;color:var(--text2);font-size:15px;line-height:1;cursor:pointer;transition:background .13s';
+  const btnStyle = 'background:none;border:1px solid var(--border);border-radius:8px;padding:5px 12px;color:var(--text2);font-size:calc(15px*var(--fs,1));line-height:1;cursor:pointer;transition:background .13s';
 
   return `
     <div class="detalle-header">
@@ -146,7 +146,7 @@ function _renderAsesorHeader(nombre) {
         <button class="btn-secondary detalle-back" onclick="volverAEquipo()">← Volver al equipo</button>
         <div style="display:flex;align-items:center;gap:8px">
           <button onclick="navAsesorMes(-1)" style="${btnStyle}">‹</button>
-          <span style="font-size:13px;font-weight:600;color:var(--text);min-width:110px;text-align:center">
+          <span style="font-size:calc(13px*var(--fs,1));font-weight:600;color:var(--text);min-width:110px;text-align:center">
             ${mesRef.label}
           </span>
           <button onclick="navAsesorMes(1)"
@@ -158,13 +158,13 @@ function _renderAsesorHeader(nombre) {
       <div class="detalle-header__body" style="width:100%">
         <div class="av-lg" style="
           background:${color}22;color:${color};border-radius:14px;
-          width:52px;height:52px;font-size:18px;font-weight:700;
+          width:52px;height:52px;font-size:calc(18px*var(--fs,1));font-weight:700;
           display:flex;align-items:center;justify-content:center;flex-shrink:0;">
           ${_escAsesor(iniciales)}
         </div>
         <div class="detalle-header__info">
           <div class="detalle-header__nombre">${_escAsesor(nombre)}</div>
-          <div style="font-size:12px;color:var(--text3);margin-top:3px">Asesor del equipo Salario</div>
+          <div style="font-size:calc(12px*var(--fs,1));color:var(--text3);margin-top:3px">Asesor del equipo Salario</div>
         </div>
       </div>
     </div>
@@ -216,10 +216,10 @@ function _renderAsesorStats(nombre, consultasCli, consultasInt) {
       ${br ? 'border-right:1px solid var(--border);' : ''}
       ${bb ? 'border-bottom:1px solid var(--border);' : ''}
     ">
-      <div style="font-size:26px;font-weight:700;color:${color};margin-bottom:5px;line-height:1">
+      <div style="font-size:calc(26px*var(--fs,1));font-weight:700;color:var(--text);margin-bottom:5px;line-height:1">
         ${_escAsesor(String(val))}
       </div>
-      <div style="font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:.5px">
+      <div style="font-size:calc(11px*var(--fs,1));color:var(--text3);text-transform:uppercase;letter-spacing:.5px">
         ${label}
       </div>
     </div>`;
@@ -270,7 +270,7 @@ function _renderAsesorTipoStats(nombre, consultasCli, consultasInt) {
       style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;padding:14px 8px;
              cursor:pointer;border-radius:8px;transition:background .15s"
       onmouseover="this.style.background='var(--surface2)'" onmouseout="this.style.background=''">
-      <div style="font-size:24px;font-weight:700;color:${color}">${count}</div>
+      <div style="font-size:calc(24px*var(--fs,1));font-weight:700;color:${color}">${count}</div>
       <div class="asesor-tipo-label">
         ${emoji}
         <span class="asesor-tipo-label__full">${label}</span>
@@ -290,7 +290,7 @@ function _renderAsesorTipoStats(nombre, consultasCli, consultasInt) {
 
   return `
     <div class="card" style="padding:0;overflow:hidden;margin-bottom:16px">
-      <div style="padding:10px 20px 6px;font-size:11px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;border-bottom:1px solid var(--border)">
+      <div style="padding:10px 20px 6px;font-size:calc(11px*var(--fs,1));font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;border-bottom:1px solid var(--border)">
         Consultas por tipo — históricas
       </div>
       <div style="display:flex;gap:0">${items}</div>
@@ -346,7 +346,7 @@ function _initAsesorChart(consultasCli, consultasInt) {
         {
           label: 'Consultas clientes',
           data: totales,
-          backgroundColor: 'rgba(99,102,241,0.75)',
+          backgroundColor: '#C10801',
           borderRadius: 5,
           borderSkipped: false,
         },
@@ -510,7 +510,7 @@ function _renderAsesorHistorialHeader() {
   const periodBtns = periodoOpts.map(({ val, lbl }) => {
     const activo = _detalleAsesorPeriodo === val;
     return `<button onclick="setAsesorHistorialPeriodo('${val}')" style="
-      padding:5px 12px;font-size:12px;border-radius:6px;
+      padding:5px 12px;font-size:calc(12px*var(--fs,1));border-radius:6px;
       border:1px solid ${activo ? 'var(--accent)' : 'var(--border)'};
       background:${activo ? 'var(--accent)' : 'transparent'};
       color:${activo ? '#fff' : 'var(--text2)'};
@@ -520,11 +520,11 @@ function _renderAsesorHistorialHeader() {
 
   const navPeriodoHtml = bounds ? (() => {
     const nextDisabled = _detalleAsesorPeriodoOffset >= 0;
-    const btn = 'background:none;border:1px solid var(--border);border-radius:6px;padding:4px 10px;color:var(--text2);font-size:14px;line-height:1';
+    const btn = 'background:none;border:1px solid var(--border);border-radius:6px;padding:4px 10px;color:var(--text2);font-size:calc(14px*var(--fs,1));line-height:1';
     return `
       <div style="display:flex;align-items:center;gap:6px;margin-left:4px">
         <button onclick="navAsesorPeriodo(-1)" style="${btn};cursor:pointer">‹</button>
-        <span style="font-size:12px;font-weight:500;color:var(--text2);min-width:80px;text-align:center">${bounds.label}</span>
+        <span style="font-size:calc(12px*var(--fs,1));font-weight:500;color:var(--text2);min-width:80px;text-align:center">${bounds.label}</span>
         <button onclick="navAsesorPeriodo(1)" ${nextDisabled ? 'disabled' : ''} style="${btn};cursor:${nextDisabled ? 'not-allowed' : 'pointer'};${nextDisabled ? 'opacity:.35' : ''}">›</button>
       </div>`;
   })() : '';
@@ -537,12 +537,12 @@ function _renderAsesorHistorialHeader() {
     <div id="asesor-historial-header" style="padding:12px 20px 12px;border-bottom:1px solid var(--border)">
       <!-- Título + quitar filtro -->
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
-        <span style="font-size:11px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.5px">
+        <span style="font-size:calc(11px*var(--fs,1));font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.5px">
           Historial${filtroLabel}
         </span>
         ${_detalleAsesorTipoFiltro
           ? `<button onclick="filtrarAsesorDetalleTipo('${_detalleAsesorTipoFiltro}')"
-              style="font-size:11px;background:none;border:none;color:var(--accent);cursor:pointer;padding:0">
+              style="font-size:calc(11px*var(--fs,1));background:none;border:none;color:var(--accent);cursor:pointer;padding:0">
               ✕ Quitar filtro
              </button>`
           : ''}
@@ -554,14 +554,14 @@ function _renderAsesorHistorialHeader() {
       </div>
       <!-- Buscador — SIEMPRE aquí; nunca se reemplaza con outerHTML -->
       <div style="position:relative">
-        <span style="position:absolute;left:10px;top:50%;transform:translateY(-50%);color:var(--text3);font-size:13px;pointer-events:none">🔍</span>
+        <span style="position:absolute;left:10px;top:50%;transform:translateY(-50%);color:var(--text3);font-size:calc(13px*var(--fs,1));pointer-events:none">🔍</span>
         <input
           id="asesor-busqueda-input"
           type="text"
           placeholder="Buscar por cliente..."
           value="${_escAsesor(_detalleAsesorBusqueda)}"
           oninput="buscarAsesorCliente(this.value)"
-          style="width:100%;box-sizing:border-box;padding:8px 10px 8px 32px;border:1px solid var(--border);border-radius:8px;background:var(--surface2);color:var(--text);font-size:13px;outline:none"
+          style="width:100%;box-sizing:border-box;padding:8px 10px 8px 32px;border:1px solid var(--border);border-radius:8px;background:var(--surface2);color:var(--text);font-size:calc(13px*var(--fs,1));outline:none"
         >
       </div>
     </div>`;
@@ -659,15 +659,15 @@ function _calcularFilas(consultasCli, consultasInt) {
       ">
         <div style="flex:none;width:128px;display:flex;align-items:center;gap:10px">
           <span style="flex:none;width:4px;height:30px;border-radius:4px;background:${tipoColor}"></span>
-          <span style="font-size:12px;font-weight:700;color:${tipoColor};white-space:nowrap">${tipoLabel}</span>
+          <span style="font-size:calc(12px*var(--fs,1));font-weight:700;color:${tipoColor};white-space:nowrap">${tipoLabel}</span>
         </div>
         <div style="flex:1;min-width:0">
-          <div style="font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">
+          <div style="font-size:calc(13px*var(--fs,1));font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">
             ${esInterna
               ? _escAsesor(c.descripcion || c.categoria || 'Hora interna')
               : _escAsesor(c.cliente || c.cliente_nombre || '—')}
           </div>
-          <div style="font-size:11px;color:var(--text3);margin-top:3px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+          <div style="font-size:calc(11px*var(--fs,1));color:var(--text3);margin-top:3px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
             ${!esInterna
               ? `<span>${_escAsesor(catLabel + subtema)}</span>`
               : (c.categoria && c.categoria !== '—' ? `<span>${_escAsesor(catLabel)}</span>` : '')}
@@ -675,8 +675,8 @@ function _calcularFilas(consultasCli, consultasInt) {
           </div>
         </div>
         <div style="text-align:right;flex-shrink:0">
-          ${tiempoTxt ? `<div style="font-size:12px;font-weight:600;color:var(--text2)">⏱ ${tiempoTxt}</div>` : ''}
-          <div style="font-size:11px;color:var(--text3);margin-top:2px">${fecha} ${hora}</div>
+          ${tiempoTxt ? `<div style="font-size:calc(12px*var(--fs,1));font-weight:600;color:var(--text2)">⏱ ${tiempoTxt}</div>` : ''}
+          <div style="font-size:calc(11px*var(--fs,1));color:var(--text3);margin-top:2px">${fecha} ${hora}</div>
         </div>
       </div>`;
   }).join('');
@@ -690,7 +690,7 @@ function _calcularFilas(consultasCli, consultasInt) {
   const html = `
     <div id="asesor-historial-rows">
       ${visibles.length === 0
-        ? '<div style="text-align:center;color:var(--text3);padding:32px;font-size:13px">Sin registros para este filtro.</div>'
+        ? '<div style="text-align:center;color:var(--text3);padding:32px;font-size:calc(13px*var(--fs,1))">Sin registros para este filtro.</div>'
         : filas}
       ${verMasBtn}
     </div>`;

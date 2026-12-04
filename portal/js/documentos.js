@@ -4,12 +4,12 @@
 // "Tus archivos": lo que subió él mismo, agrupado por tipo. Puede ver y quitar solo lo suyo.
 const TIPOS_DOC = [
   ['logo', 'Logos'], ['firma', 'Firmas'], ['sello', 'Sellos'], ['liquidacion', 'PDF de liquidaciones'], ['control', 'Excel de control'],
-  ['formulas', 'Excel de fórmulas'], ['empleados', 'Planilla de empleados'], ['explicativo', 'Documentos explicativos'], ['pdf', 'PDF'], ['excel', 'Excel'], ['word', 'Word'],
+  ['formulas', 'Excel de fórmulas'], ['empleados', 'Planilla de empleados'], ['explicativo', 'Documentos explicativos'], ['plan_cuentas', 'Plan de cuentas'], ['asientos', 'Asientos contables'], ['bancos', 'Bancos'], ['ganancias', 'Ganancias'], ['pdf', 'PDF'], ['excel', 'Excel'], ['word', 'Word'],
   ['imagen', 'Imágenes'], ['link', 'Links'], ['otro', 'Otros']
 ];
 function tipoDoc(d) {
   if (d.url) return 'link';
-  if (['logo', 'firma', 'sello', 'liquidacion', 'control', 'formulas', 'empleados', 'explicativo'].includes(d.categoria)) return d.categoria;
+  if (['logo', 'firma', 'sello', 'liquidacion', 'control', 'formulas', 'empleados', 'explicativo', 'plan_cuentas', 'asientos', 'bancos', 'ganancias'].includes(d.categoria)) return d.categoria;
   const ext = String(d.nombre || '').split('.').pop().toLowerCase();
   if (ext === 'pdf') return 'pdf';
   if (['xlsx', 'xls', 'xlsm', 'csv'].includes(ext)) return 'excel';
@@ -22,7 +22,7 @@ function gruposDoc(lista, propios) {
     const items = lista.filter(d => tipoDoc(d) === k);
     if (!items.length) return '';
     return `<details class="up-emp" open><summary><span class="nm">${titulo}</span><span class="cnt">${items.length} ${items.length === 1 ? 'archivo' : 'archivos'}</span></summary>
-      ${items.map(d => `<div class="up"><div class="up-i"><b>${esc(d.nombre)}</b><small>${fmtFecha(d.created_at)}${d.tamano_bytes ? ' · ' + kb(d.tamano_bytes) : ''}${propios && d.empresa ? ' · ' + esc(d.empresa) : ''}</small></div>
+      ${items.map(d => `<div class="up"><div class="up-i"><b>${esc(d.nombre)}</b><small>${fmtFecha(d.created_at)}${d.tamano_bytes ? ' · ' + kb(d.tamano_bytes) : ''}${d.empresa ? ' · ' + esc(d.empresa) : ''}</small></div>
         <div class="up-f">${propios && !d.url ? htmlArchivoCargado(d) : `<button class="btn sec sm" type="button" data-arch="ver" data-doc="${esc(d.id)}">${d.url ? 'Abrir link' : 'Descargar'}</button>`}</div></div>`).join('')}</details>`;
   }).join('');
 }
@@ -33,7 +33,7 @@ function requeridosDoc() {
   if (pasoAplica(5)) r.push({ cat: 'liquidacion', nombre: 'PDF de liquidaciones', ayuda: 'Dos liquidaciones de meses distintos', n: 2 }, { cat: 'control', nombre: 'Excel de control', ayuda: 'Si lo tenés, con sus fórmulas', n: 1, opcional: true });
   return r;
 }
-const esEstudio = () => !!(P.cliente && P.cliente.tipo === 'estudio');
+const esEstudio = () => !!(P.cliente && P.cliente.tipo === 'estudio' && tieneImpl());   // el flujo por empresa es solo de implementación
 const nombreEmp = e => e.nombre || e.razon_social || 'Empresa';
 // Estudio contable: los archivos se suben y se muestran por cada una de las empresas que liquida (sin contar el estudio)
 function renderDocumentosEstudio() {
@@ -56,8 +56,47 @@ function renderDocumentosEstudio() {
     : '<div class="vacio">Todavía no te compartimos documentos. Cuando haya algo para vos (guías, plantillas, material), lo vas a ver acá.</div>');
   $('doc-count') && ($('doc-count').textContent = '');
 }
+// ───────────── Cliente de soporte: qué puede enviarnos, y lo enviado agrupado por empresa ─────────────
+const TIPOS_SOPORTE = ['plan_cuentas', 'asientos', 'bancos', 'logo', 'firma', 'ganancias', 'otro'];
+const DS_GENERAL = 'General (todas las empresas)';
+// Empresas que liquida el cliente en Salario (vienen de Gestión); puede haber 40 o más
+function dsEmpresas() { try { return esDatos().lista.map(e => e.nombre); } catch (e) { return []; } }
+function renderDocumentosSoporte() {
+  const h = $('itp-docs').querySelector('.pg-head');
+  h.querySelector('.eye').textContent = 'Soporte';
+  h.querySelector('p').textContent = 'Enviános los archivos que necesitemos para ayudarte: plan de cuentas, asientos, bancos, logos y firmas, ganancias y más.';
+  // El tipo de archivo y la empresa se eligen en la ventana de "Subir archivos": acá no se repite la lista
+  $('d-check').style.display = 'none';
+  // Lo enviado y lo compartido por Salario: siempre agrupado por empresa (puede haber 40 o más)
+  $('d-propios').parentElement.classList.add('ds-1');
+  $('d-propios').innerHTML = dsPanelEmpresas('Archivos por empresa', P.docs, true, 'Todavía no enviaste archivos. Cuando lo hagas, los vas a ver ordenados por empresa.');
+  $('d-equipo').innerHTML = dsPanelEmpresas('Compartidos por Salario', P.docsEquipo, false, 'Todavía no te compartimos documentos. Cuando haya algo para vos (guías, plantillas, material), lo vas a ver acá.');
+}
+// Panel con los archivos agrupados por empresa: cada empresa es un desplegable con su cantidad; con muchas empresas hay buscador y arrancan cerrados
+function dsPanelEmpresas(titulo, lista, propios, vacio) {
+  const grupos = {};
+  lista.forEach(d => { const n = d.empresa || DS_GENERAL; (grupos[n] = grupos[n] || []).push(d); });
+  const nombres = Object.keys(grupos).sort((x, y) => x === DS_GENERAL ? -1 : y === DS_GENERAL ? 1 : x.localeCompare(y, 'es'));
+  const muchas = nombres.length > 5;
+  const fila = d => `<div class="dse-f"><span class="dse-t">${esc(dsTipoNombre(d.categoria))}</span>
+    <div class="dse-n"><b>${esc(d.nombre)}</b><small>${fmtFecha(d.created_at)}${d.tamano_bytes ? ' · ' + kb(d.tamano_bytes) : ''}</small></div>
+    <div class="dse-a">${propios ? `<span class="fl"><a data-arch="ver" data-doc="${esc(d.id)}">Ver</a><a class="q" data-arch="quitar" data-doc="${esc(d.id)}">Quitar</a></span>` : `<button class="btn sec sm" type="button" data-arch="ver" data-doc="${esc(d.id)}">${d.url ? 'Abrir link' : 'Descargar'}</button>`}</div></div>`;
+  return `<div class="pg-t"><b>${titulo}</b><span>${lista.length}</span></div>` + (lista.length
+    ? (muchas ? `<input type="search" class="dse-q" placeholder="Buscar empresa…" data-dse-q autocomplete="off" />` : '')
+      + nombres.map(n => `<details class="dse-g" data-n="${esc(n.toLowerCase())}" ${muchas ? '' : 'open'}><summary><span class="dse-i">${esc(iniciales(n))}</span><span class="dse-nm">${esc(n)}</span><span class="cnt">${grupos[n].length} ${grupos[n].length === 1 ? 'archivo' : 'archivos'}</span></summary>${grupos[n].map(fila).join('')}</details>`).join('')
+    : `<div class="vacio">${vacio}</div>`);
+}
+// Buscador de empresas dentro de cada panel
+document.addEventListener('input', ev => {
+  const q = ev.target.closest('[data-dse-q]'); if (!q) return;
+  const t = q.value.trim().toLowerCase();
+  q.parentElement.querySelectorAll('.dse-g').forEach(g => { g.style.display = !t || g.dataset.n.includes(t) ? '' : 'none'; if (t && g.style.display === '') g.open = true; });
+});
+const dsTipoNombre = k => (TIPOS_SUBIDA[k] || { nombre: 'Archivo' }).nombre;
+
 function renderDocumentos() {
   if (!P.cliente || !$('d-equipo')) return;
+  if (!tieneImpl()) { renderDocumentosSoporte(); return; }
   if (esEstudio()) { renderDocumentosEstudio(); return; }
   const req = requeridosDoc();
   const cats = req.map(x => x.cat);
@@ -96,23 +135,32 @@ const TIPOS_SUBIDA = {
   formulas:    { ico: '🧮', nombre: 'Excel de fórmulas', accept: '.xlsx,.xls,.xlsm', ayuda: 'Excel con las fórmulas (planilla de conceptos): subilo con las fórmulas, no pegado como valores.' },
   empleados:   { ico: '👥', nombre: 'Planilla de empleados', accept: '.xlsx,.xls,.xlsm,.csv', ayuda: 'La planilla de alta de empleados completa.' },
   explicativo: { ico: '📝', nombre: 'Word explicativo', accept: '.doc,.docx,.pdf', ayuda: 'Documento que nos explique algo de tu liquidación.' },
+  plan_cuentas:{ ico: '📒', nombre: 'Plan de cuentas', accept: '.xlsx,.xls,.xlsm,.csv,.pdf,.txt', ayuda: 'El plan de cuentas contable de la empresa (Excel, CSV o PDF).' },
+  asientos:    { ico: '🧾', nombre: 'Asientos contables', accept: '.xlsx,.xls,.xlsm,.csv,.pdf,.txt', ayuda: 'Modelo o detalle de los asientos contables de sueldos.' },
+  bancos:      { ico: '🏦', nombre: 'Bancos', accept: '', ayuda: 'Archivos de bancos: acreditaciones, formatos de pago, convenios (hasta 50 MB).' },
+  ganancias:   { ico: '📑', nombre: 'Ganancias', accept: '', ayuda: 'Archivos de Ganancias: F.572, deducciones, planillas o lo que necesites enviarnos.' },
   otro:        { ico: '📁', nombre: 'Otro documento', accept: '', ayuda: 'Cualquier otro archivo que quieras compartirnos (hasta 50 MB).' }
 };
 let tipoSubida = 'otro';
 
 function subirError(t) { const e = $('s-error'); e.textContent = t || ''; e.hidden = !t; }
 function pintarTiposSubida() {
-  $('s-tipos').innerHTML = Object.entries(TIPOS_SUBIDA).map(([k, t]) =>
+  const permitidos = tieneImpl() ? Object.keys(TIPOS_SUBIDA).filter(k => !['plan_cuentas', 'asientos', 'bancos', 'ganancias'].includes(k)) : TIPOS_SOPORTE;
+  $('s-tipos').innerHTML = Object.entries(TIPOS_SUBIDA).filter(([k]) => permitidos.includes(k)).map(([k, t]) =>
     `<button type="button" class="tipo-op ${k === tipoSubida ? 'sel' : ''}" data-tipo="${k}"><span class="ic">${t.ico}</span>${t.nombre}</button>`).join('');
   const t = TIPOS_SUBIDA[tipoSubida];
   $('s-ayuda').innerHTML = `<b>${t.nombre}</b>${t.ayuda}`;
   $('s-file').accept = t.accept;
 }
 function abrirSubida(tipo, empId) {
-  const lista = esEstudio() ? P.empresas.filter(e => !e.es_principal) : P.empresas;
+  const lista = !tieneImpl() ? [] : esEstudio() ? P.empresas.filter(e => !e.es_principal) : P.empresas;
   if (esEstudio() && !lista.length) { toast('Primero cargá tus empresas en la pestaña Empresas.'); irA('empresas'); return; }
-  tipoSubida = TIPOS_SUBIDA[tipo] ? tipo : 'otro'; subirError(''); $('s-file').value = '';
+  tipoSubida = TIPOS_SUBIDA[tipo] ? tipo : (tieneImpl() ? 'otro' : TIPOS_SOPORTE[0]); subirError(''); $('s-file').value = '';
   $('s-emp-w').hidden = lista.length < 2;
+  // Soporte: la empresa se busca por nombre (puede haber 40 o más) y se pregunta siempre que haya empresas
+  const nombresEmp = !tieneImpl() ? dsEmpresas() : [];
+  $('s-emp-sop').hidden = !nombresEmp.length; $('s-emp-q').value = '';
+  $('s-emp-dl').innerHTML = [DS_GENERAL, ...nombresEmp].map(n => `<option value="${esc(n)}"></option>`).join('');
   const elegida = (lista.find(e => e.id === empId) || (esEstudio() ? lista[0] : (P.principal || lista[0])) || {}).id;
   $('s-emp').innerHTML = lista.map(e => `<option value="${esc(e.id)}" ${e.id === elegida ? 'selected' : ''}>${esc(nombreEmp(e))}</option>`).join('');
   pintarTiposSubida();
@@ -141,8 +189,14 @@ $('s-subir').addEventListener('click', async () => {
     if (!permitidas && BLOQUEADAS.includes(ext)) { subirError(`“${f.name}”: ese tipo de archivo no se puede subir.`); return; }
     if (f.size > MAX_ARCHIVO) { subirError(`“${f.name}” pesa más de 50 MB. Comprimilo (por ejemplo con WinRAR) y volvé a subirlo.`); return; }
   }
-  const emp = P.empresas.find(e => e.id === $('s-emp').value) || (esEstudio() ? null : P.principal);
-  if (!emp) { subirError('Primero completá los datos de tu empresa.'); return; }
+  let empSop = null;                                         // soporte: nombre de la empresa elegida (null = general)
+  if (!tieneImpl() && !$('s-emp-sop').hidden) {
+    const v = $('s-emp-q').value.trim(), ops = [DS_GENERAL, ...dsEmpresas()], ok = ops.find(n => n.toLowerCase() === v.toLowerCase());
+    if (!ok) { subirError('Elegí para qué empresa es: escribí para buscarla y tocala en la lista.'); return; }
+    empSop = ok === DS_GENERAL ? null : ok;
+  }
+  const emp = !tieneImpl() ? null : (P.empresas.find(e => e.id === $('s-emp').value) || (esEstudio() ? null : P.principal));
+  if (tieneImpl() && !emp) { subirError('Primero completá los datos de tu empresa.'); return; }
   const { data: u } = await sb.auth.getUser();
   if (!u || !u.user) { subirError('Tu sesión venció. Volvé a ingresar.'); return; }
   const btn = $('s-subir'); btn.disabled = true;
@@ -154,7 +208,7 @@ $('s-subir').addEventListener('click', async () => {
     const { error: e1 } = await sb.storage.from('cliente-documentos').upload(ruta, f);
     if (e1) { toast(`No se pudo subir “${f.name}”.`); continue; }
     const { error: e2 } = await sb.from('cliente_documentos').insert({
-      cliente_id: P.cliente.id, nombre: f.name, categoria: tipoSubida, empresa_id: emp.id, empresa: emp.razon_social,
+      cliente_id: P.cliente.id, nombre: f.name, categoria: tipoSubida, empresa_id: emp ? emp.id : null, empresa: emp ? emp.razon_social : empSop,
       storage_path: ruta, tipo_mime: f.type || null, tamano_bytes: f.size || null,
       origen: 'cliente', subido_por_user: u.user.id, subido_por: 'Cliente (portal)'
     });

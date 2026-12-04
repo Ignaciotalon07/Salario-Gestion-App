@@ -328,10 +328,18 @@ function initSalarioHistorico(cliente) {
   if (!d.pers.length) return;
   const { pers, agg } = d;
   const css = getComputedStyle(document.documentElement);
-  const txt = (css.getPropertyValue('--text3') || '#888').trim(), grid = (css.getPropertyValue('--border') || '#333').trim();
+  const txt = (css.getPropertyValue('--text3') || '#888').trim(), grid = document.documentElement.classList.contains('rd') ? (document.documentElement.getAttribute('data-theme') === 'dark' ? 'rgba(255,255,255,.08)' : 'rgba(35,30,34,.08)') : (css.getPropertyValue('--border') || '#333').trim();
   const NAR = '#f97316', AZU = '#3b82f6', VER = '#22c55e', ROJ = '#ef4444';
-  const base = { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { color: txt, boxWidth: 10, usePointStyle: true } } } };
-  const ejes = (extra = {}) => ({ x: { ticks: { color: txt }, grid: { display: false }, ...(extra.x || {}) }, y: { ticks: { color: txt, precision: 0 }, grid: { color: grid }, beginAtZero: true, grace: '8%', ...(extra.y || {}) } });
+  const RD = document.documentElement.classList.contains('rd'), OSC = document.documentElement.getAttribute('data-theme') === 'dark';
+  const txtRd = OSC ? 'rgba(255,255,255,.62)' : 'rgba(35,30,34,.6)';
+  const tt = { backgroundColor: 'rgba(22,19,23,.92)', titleColor: '#fff', bodyColor: 'rgba(255,255,255,.85)', borderColor: 'rgba(255,255,255,.2)', borderWidth: .5, padding: 10, cornerRadius: 10, boxPadding: 4, usePointStyle: true };
+  // Barras con degradé (como el Panel general): c1 arriba/izquierda, c2 abajo/derecha
+  const grad = (c1, c2, horiz) => (c) => { const a = c.chart.chartArea; if (!a) return c2; const g = horiz ? c.chart.ctx.createLinearGradient(a.left, 0, a.right, 0) : c.chart.ctx.createLinearGradient(0, a.top, 0, a.bottom); g.addColorStop(0, c1); g.addColorStop(1, c2); return g; };
+  const base = { responsive: true, maintainAspectRatio: false, plugins: RD
+    ? { legend: { position: 'top', align: 'end', labels: { color: txtRd, boxWidth: 8, boxHeight: 8, usePointStyle: true, pointStyle: 'circle', font: { size: 11 } } }, tooltip: tt }
+    : { legend: { position: 'bottom', labels: { color: txt, boxWidth: 10, usePointStyle: true } } } };
+  const tk = RD ? txtRd : txt, ejeBase = RD ? { border: { display: false } } : {};
+  const ejes = (extra = {}) => ({ x: { ticks: { color: tk }, grid: { display: false }, ...ejeBase, ...(extra.x || {}) }, y: { ticks: { color: tk, precision: 0 }, grid: { color: grid, drawTicks: false }, ...ejeBase, beginAtZero: true, grace: '8%', ...(extra.y || {}) } });
   const nuevo = (id, cfg) => { const cv = document.getElementById(id); if (cv) window._histCharts.push(new Chart(cv, cfg)); };
 
   // Marcas verticales en los meses donde cambió la versión o el motor
@@ -356,8 +364,8 @@ function initSalarioHistorico(cliente) {
   nuevo('hi-c-evo', {
     type: 'line', plugins: [plugMarcas],
     data: { labels: pers.map(_salPerCorto), datasets: [
-      { label: 'Legajos', data: pers.map(p => agg[p].legajos), borderColor: NAR, backgroundColor: 'rgba(249,115,22,.12)', fill: true, tension: .25, pointRadius: 4, spanGaps: true },
-      { label: 'Personas (CUIL)', data: pers.map(p => agg[p].cuiles), borderColor: AZU, backgroundColor: AZU, tension: .25, pointRadius: 4, spanGaps: true, borderDash: [5, 4] },
+      { label: 'Legajos', data: pers.map(p => agg[p].legajos), borderColor: NAR, backgroundColor: RD ? (c => { const a = c.chart.chartArea; if (!a) return 'rgba(236,106,44,.15)'; const g = c.chart.ctx.createLinearGradient(0, a.top, 0, a.bottom); g.addColorStop(0, 'rgba(236,106,44,.38)'); g.addColorStop(1, 'rgba(236,106,44,0)'); return g; }) : 'rgba(249,115,22,.12)', fill: true, tension: .4, borderWidth: RD ? 2.5 : 3, pointRadius: RD ? 3 : 4, pointBackgroundColor: NAR, pointBorderWidth: 0, spanGaps: true },
+      { label: 'Personas (CUIL)', data: pers.map(p => agg[p].cuiles), borderColor: AZU, backgroundColor: AZU, tension: .4, pointRadius: RD ? 2 : 4, pointBorderWidth: 0, spanGaps: true, borderDash: [5, 4], borderWidth: RD ? 2 : 3 },
     ] },
     options: { ...base, layout: { padding: { top: 16 } }, scales: ejes() },
   });
@@ -368,21 +376,27 @@ function initSalarioHistorico(cliente) {
   if (top.length) {
     const corto = s => s.length > 26 ? s.slice(0, 25) + '…' : s;
     const sets = [];
-    if (pers.length > 1) sets.push({ label: _salPerCorto(_histPerBase(pers)), data: top.map(e => { const o = m0.get(_salKey(e.nombre)); return o && o.n != null ? o.n : 0; }), backgroundColor: 'rgba(148,163,184,.55)', borderRadius: 4 });
-    sets.push({ label: _salPerCorto(pers[pers.length - 1]), data: top.map(e => e.n), backgroundColor: NAR, borderRadius: 4 });
+    if (pers.length > 1) sets.push({ label: _salPerCorto(_histPerBase(pers)), data: top.map(e => { const o = m0.get(_salKey(e.nombre)); return o && o.n != null ? o.n : 0; }), backgroundColor: RD ? (OSC ? 'rgba(255,255,255,.22)' : 'rgba(35,30,34,.18)') : 'rgba(148,163,184,.55)', borderRadius: RD ? 99 : 4, borderSkipped: false, barThickness: RD ? 9 : undefined });
+    sets.push({ label: _salPerCorto(pers[pers.length - 1]), data: top.map(e => e.n), backgroundColor: RD ? grad('#f4a06a', '#e5702e', true) : NAR, borderRadius: RD ? 99 : 4, borderSkipped: false, barThickness: RD ? 9 : undefined });
     nuevo('hi-c-top', { type: 'bar', data: { labels: top.map(e => corto(e.nombre)), datasets: sets },
-      options: { ...base, indexAxis: 'y', scales: { x: { ticks: { color: txt, precision: 0 }, grid: { color: grid } }, y: { ticks: { color: txt }, grid: { display: false } } } } });
+      options: { ...base, indexAxis: 'y', scales: { x: { ticks: { color: tk, precision: 0 }, grid: { color: grid, drawTicks: false }, ...ejeBase }, y: { ticks: { color: tk }, grid: { display: false }, ...ejeBase } } } });
     const todas = [...mN.values()].filter(e => e.n).sort((x, y) => y.n - x.n);
     const t8 = todas.slice(0, 8), resto = todas.slice(8).reduce((t, e) => t + e.n, 0);
-    const colores = ['#f97316', '#3b82f6', '#22c55e', '#a855f7', '#eab308', '#06b6d4', '#ec4899', '#84cc16', '#64748b'];
-    nuevo('hi-c-dona', { type: 'doughnut', data: { labels: [...t8.map(e => corto(e.nombre)), ...(resto ? ['Otras'] : [])], datasets: [{ data: [...t8.map(e => e.n), ...(resto ? [resto] : [])], backgroundColor: colores, borderWidth: 0 }] },
-      options: { ...base, cutout: '62%', plugins: { legend: { position: 'right', labels: { color: txt, boxWidth: 10, usePointStyle: true, font: { size: 11 } } } } } });
+    const colores = RD ? ['#ec6a2c', '#f49a62', '#f7c29a', '#8a7f86', '#b9b0b5', '#d9d2d6', '#5b5359', '#a8532a', '#74686f'] : ['#f97316', '#3b82f6', '#22c55e', '#a855f7', '#eab308', '#06b6d4', '#ec4899', '#84cc16', '#64748b'];
+    const cvD = document.getElementById('hi-c-dona');
+    if (RD && cvD && typeof rdDonaRotativa === 'function') {
+      // Misma dona que "Autonomía" del Panel general
+      const hold = cvD.parentElement;
+      rdDonaRotativa(hold, [...t8.map((e, k) => ({ n: e.nombre, v: e.n, c: colores[k] })), ...(resto ? [{ n: 'Otras', v: resto, c: colores[8] }] : [])], 'de los empleados');
+    } else
+    nuevo('hi-c-dona', { type: 'doughnut', data: { labels: [...t8.map(e => corto(e.nombre)), ...(resto ? ['Otras'] : [])], datasets: [{ data: [...t8.map(e => e.n), ...(resto ? [resto] : [])], backgroundColor: colores, borderWidth: RD ? 3 : 0, borderColor: RD ? (OSC ? 'rgba(30,28,30,.9)' : 'rgba(255,255,255,.9)') : undefined, borderRadius: RD ? 6 : 0, spacing: RD ? 1 : 0, hoverOffset: 4 }] },
+      options: { ...base, cutout: RD ? '72%' : '62%', plugins: { ...base.plugins, legend: { position: 'right', align: 'center', labels: { color: RD ? txtRd : txt, boxWidth: 8, boxHeight: 8, usePointStyle: true, pointStyle: 'circle', font: { size: 11 } } } } } });
   }
   if (pers.length > 1) {
     const altas = [], bajas = [];
     for (let i = 1; i < pers.length; i++) { const df = _salDiff(agg[pers[i]], agg[pers[i - 1]]); altas.push(df.empNuevas.length); bajas.push(-df.empIdas.length); }
     nuevo('hi-c-mov', { type: 'bar', data: { labels: pers.slice(1).map(_salPerCorto), datasets: [
-      { label: 'Altas', data: altas, backgroundColor: VER, borderRadius: 4 }, { label: 'Bajas', data: bajas, backgroundColor: ROJ, borderRadius: 4 } ] },
-      options: { ...base, scales: { x: { stacked: true, ticks: { color: txt }, grid: { display: false } }, y: { stacked: true, ticks: { color: txt, precision: 0 }, grid: { color: grid } } } } });
+      { label: 'Altas', data: altas, backgroundColor: RD ? grad('#4ade80', '#16a34a') : VER, borderRadius: RD ? 8 : 4, borderSkipped: false, maxBarThickness: 38 }, { label: 'Bajas', data: bajas, backgroundColor: RD ? grad('#ff7b7b', '#dc2626') : ROJ, borderRadius: RD ? 8 : 4, borderSkipped: false, maxBarThickness: 38 } ] },
+      options: { ...base, scales: { x: { stacked: true, ticks: { color: tk }, grid: { display: false }, ...ejeBase }, y: { stacked: true, ticks: { color: tk, precision: 0 }, grid: { color: grid, drawTicks: false }, ...ejeBase } } } });
   }
 }

@@ -36,6 +36,7 @@ function renderNavCliente() {
   if (!P.cliente) return;
   const imp = tieneImpl();
   $('sn-impl').style.display = imp ? '' : 'none';
+  $('sn-cons').style.display = imp ? 'none' : '';   // Mis registros: solo clientes de soporte
   $('snav-sub').classList.toggle('sop', !imp);      // qué botones muestra el menú lateral
   if (imp) $('snav-sub').style.display = '';
 }
@@ -52,12 +53,13 @@ function aplicarTabCons() {
 }
 function marcarRailSop(v) {
   if (tieneImpl()) return;
-  const k = v === 'impl' ? 'empresas' : consTab;
+  const k = v === 'impl' ? (tabImpl === 'docs' ? 'docs' : 'empresas') : consTab;
   document.querySelectorAll('#snav-sub [data-stab]').forEach(b => b.classList.toggle('on', b.dataset.stab === k));
 }
 $('snav-sub').addEventListener('click', ev => {
   const b = ev.target.closest('[data-stab]'); if (!b) return;
   if (b.dataset.stab === 'empresas') { irA('empresas'); return; }
+  if (b.dataset.stab === 'docs') { irA('docs'); return; }
   consTab = b.dataset.stab; irA('consultas');
 });
 $('sn-cons').addEventListener('click', () => { consTab = 'registros'; });
@@ -237,6 +239,11 @@ function abrirModalConsulta(id) {
   const tile = (k, v) => v ? `<div class="tm-ti"><small>${k}</small><b>${v}</b></div>` : '';
   const remota = c.conexion_remota && c.conexion_remota !== 'no' ? 'Sí' : '';
   const mat = c.material && c.material !== 'ninguno' && c.material !== 'no' ? esc(c.material) : '';
+  // Cómo se resolvió: pasos de la Base de soluciones (numerados) o, si no hay, el texto guardado en la consulta
+  const pasos = Array.isArray(c.solucion_pasos) ? c.solucion_pasos.map(x => String(x).trim()).filter(Boolean) : [];
+  const solHtml = pasos.length
+    ? `<div class="tm-sec"><h4>Cómo se resolvió</h4><div class="cm-sol"><ol class="cm-pasos">${pasos.map(x => `<li>${esc(x)}</li>`).join('')}</ol></div></div>`
+    : (c.solucion ? `<div class="tm-sec"><h4>Cómo se resolvió</h4><div class="cm-sol"><p class="cm-tx">${esc(c.solucion)}</p></div></div>` : '');
   let m = document.getElementById('cm-over');
   if (!m) {
     m = document.createElement('div'); m.id = 'cm-over'; m.className = 'tm-over';
@@ -250,7 +257,7 @@ function abrirModalConsulta(id) {
     <div class="tm-ch">${c.categoria ? `<span class="chip c-gr">${esc(c.categoria)}</span>` : ''}${c.repetida === 'si' ? '<span class="chip c-wa">↻ Consulta repetida</span>' : ''}</div>
     <div class="tm-grid">${tile('Consultó', esc(c.contacto || ''))}${tile('Te atendió', esc(c.asesor || ''))}${tile('Conexión remota', remota)}${tile('Material', mat)}${tile('Tiempo dedicado', horasDe(c) > 0 ? esc(fmtHoras(horasDe(c))) : '')}</div>
     ${c.descripcion ? `<div class="tm-sec"><h4>Qué consultaste</h4><p class="cm-tx">${esc(c.descripcion)}</p></div>` : ''}
-    ${c.solucion ? `<div class="tm-sec"><h4>Cómo se resolvió</h4><div class="cm-sol"><p class="cm-tx">${esc(c.solucion)}</p></div></div>` : ''}</div>`;
+    ${solHtml}</div>`;
   m.classList.add('on');
 }
 $('cons-lista').addEventListener('click', ev => { const n = ev.target.closest('[data-cons]'); if (n) abrirModalConsulta(n.dataset.cons); });

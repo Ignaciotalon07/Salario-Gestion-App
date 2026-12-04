@@ -143,12 +143,12 @@ function pdocAbrirLink(pid) {
     <div class="kb-modal-sheet" onclick="event.stopPropagation()" style="max-width:480px">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
         <div class="card-title" style="margin:0">🔗 Agregar link</div>
-        <button onclick="cerrarPdocLink()" style="background:none;border:none;font-size:22px;color:var(--text3);cursor:pointer;line-height:1">✕</button>
+        <button onclick="cerrarPdocLink()" style="background:none;border:none;font-size:calc(22px*var(--fs,1));color:var(--text3);cursor:pointer;line-height:1">✕</button>
       </div>
-      <div style="font-size:12.5px;color:var(--text3);margin-bottom:14px;line-height:1.5">Pegá el link de una carpeta o archivo de Google Drive (u otro sitio). Se guarda con los documentos del proyecto.</div>
-      <label style="font-size:12px;font-weight:600;color:var(--text2)">Link *</label>
+      <div style="font-size:calc(12.5px*var(--fs,1));color:var(--text3);margin-bottom:14px;line-height:1.5">Pegá el link de una carpeta o archivo de Google Drive (u otro sitio). Se guarda con los documentos del proyecto.</div>
+      <label style="font-size:calc(12px*var(--fs,1));font-weight:600;color:var(--text2)">Link *</label>
       <input type="text" id="pdoc-link-url" placeholder="https://drive.google.com/..." style="width:100%;margin:4px 0 12px" autocomplete="off">
-      <label style="font-size:12px;font-weight:600;color:var(--text2)">Nombre (opcional)</label>
+      <label style="font-size:calc(12px*var(--fs,1));font-weight:600;color:var(--text2)">Nombre (opcional)</label>
       <input type="text" id="pdoc-link-nombre" placeholder="Ej: Carpeta con las planillas" style="width:100%;margin:4px 0 16px" autocomplete="off">
       <div style="display:flex;justify-content:flex-end;gap:8px">
         <button class="btn-secondary" onclick="cerrarPdocLink()">Cancelar</button>
@@ -197,7 +197,7 @@ function pdocElegirTipo(pid) {
     <div class="kb-modal-sheet" onclick="event.stopPropagation()" style="max-width:420px">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
         <div class="card-title" style="margin:0">＋ Agregar documento</div>
-        <button onclick="cerrarPdocTipo()" style="background:none;border:none;font-size:22px;color:var(--text3);cursor:pointer;line-height:1">✕</button>
+        <button onclick="cerrarPdocTipo()" style="background:none;border:none;font-size:calc(22px*var(--fs,1));color:var(--text3);cursor:pointer;line-height:1">✕</button>
       </div>
       <div class="pdoc-opciones">
         <button onclick="cerrarPdocTipo(); pdocSubir('${pid}')">

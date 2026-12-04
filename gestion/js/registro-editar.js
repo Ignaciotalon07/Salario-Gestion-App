@@ -68,9 +68,9 @@ function registroEditarAbrir(id) {
     <div class="mh__head">
       <div class="mh__titulo">
         <span class="mh__ico">✏️</span>
-        <div><div class="mh__title" style="font-size:17px">Editar registro</div><div class="mh__sub">${_reEsc(titulo)}</div></div>
+        <div><div class="mh__title" style="font-size:calc(17px*var(--fs,1))">Editar registro</div><div class="mh__sub">${_reEsc(titulo)}</div></div>
       </div>
-      <button onclick="document.getElementById('_asesor-detalle-overlay').remove()" style="background:transparent;border:none;cursor:pointer;color:var(--text3);font-size:20px;padding:0 4px;line-height:1">✕</button>
+      <button onclick="document.getElementById('_asesor-detalle-overlay').remove()" style="background:transparent;border:none;cursor:pointer;color:var(--text3);font-size:calc(20px*var(--fs,1));padding:0 4px;line-height:1">✕</button>
     </div>
     <div class="mh__body">${cuerpo}</div>
     <div class="mh__foot">

@@ -387,7 +387,7 @@ function _renderProyDetalle(p) {
               <circle class="impl-mini__ring-bg" cx="50" cy="50" r="44"/>
               <circle class="impl-mini__ring-fg" cx="50" cy="50" r="44" stroke="${color}" stroke-dasharray="${circ}" stroke-dashoffset="${offset}"/>
             </svg>
-            <div class="impl-mini__ring-num" style="font-size:26px">${k.progreso}<small>%</small></div>
+            <div class="impl-mini__ring-num" style="font-size:calc(26px*var(--fs,1))">${k.progreso}<small>%</small></div>
           </div>
           <div class="proy-det__avance-txt">
             <b>${k.completas} de ${k.total}</b><span>tareas completas</span>
@@ -419,9 +419,9 @@ function _renderProyDetalle(p) {
       <!-- Tareas -->
       <section class="proy-det__tareas">
         <div class="proy-tabs">
-          <button class="${window._proyVista === 'lista' ? 'on' : ''}" onclick="setProyVista('lista')">☰ Tareas <span>${k.total}</span></button>
-          <button class="${window._proyVista === 'gantt' ? 'on' : ''}" onclick="setProyVista('gantt')">📊 Gantt</button>
-          <button class="${window._proyVista === 'docs' ? 'on' : ''}" onclick="setProyVista('docs')">📁 Documentos <span>${typeof pdocCantidad === 'function' ? pdocCantidad(p.id) : 0}</span></button>
+          <button class="${window._proyVista === 'lista' ? 'on' : ''}" onclick="setProyVista('lista')">Tareas <span>${k.total}</span></button>
+          <button class="${window._proyVista === 'gantt' ? 'on' : ''}" onclick="setProyVista('gantt')">Gantt</button>
+          <button class="${window._proyVista === 'docs' ? 'on' : ''}" onclick="setProyVista('docs')">Documentos <span>${typeof pdocCantidad === 'function' ? pdocCantidad(p.id) : 0}</span></button>
         </div>
         ${window._proyVista === 'docs' ? `<div class="proy-tareas-head">
           <div class="proy-tareas-tit">Documentos del proyecto</div>

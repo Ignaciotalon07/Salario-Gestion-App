@@ -140,12 +140,32 @@ function THEME_KEY_USER(email) {
   return 'salario.theme.' + (email || '_anon').toLowerCase();
 }
 
+// Temas: 'dark' (oscuro) · 'claro' (paleta arena, el nuevo) · 'vidrio' (agua/vidrio).
+// Un valor guardado viejo ('light') equivale a 'claro'.
 function aplicarTema(modo) {
-  if (modo === 'dark') {
-    document.documentElement.setAttribute('data-theme', 'dark');
-  } else {
-    document.documentElement.removeAttribute('data-theme');
-  }
+  const m = modo === 'dark' ? 'dark' : (modo === 'vidrio' ? 'vidrio' : 'claro');
+  document.documentElement.setAttribute('data-theme', m);
+}
+
+// Aplica un tema ya resuelto ('dark' | 'claro' | 'vidrio') y lo guarda para este usuario
+function setTemaResuelto(modo) {
+  aplicarTema(modo);
+  localStorage.setItem(THEME_KEY_GLOBAL, modo);
+  const email = (typeof currentMember !== 'undefined' && currentMember && currentMember.email) ? currentMember.email : null;
+  if (email) localStorage.setItem(THEME_KEY_USER(email), modo);
+  _redibujarGraficos();
+}
+
+// Al cambiar de tema los gráficos (Chart.js) quedan dibujados con los colores del tema anterior hasta que se
+// actualizan: se redibujan todos para que tomen la paleta nueva (textos, grillas y barras).
+function _redibujarGraficos() {
+  setTimeout(() => {
+    try {
+      if (typeof rdChartColores === 'function') rdChartColores();
+      const inst = (window.Chart && Chart.instances) ? Object.values(Chart.instances) : [];
+      inst.forEach(c => { try { c.update('none'); } catch (e) { /* gráfico ya destruido */ } });
+    } catch (e) { /* sin gráficos */ }
+  }, 60);
 }
 
 function toggleDarkMode(checked) {
@@ -169,13 +189,14 @@ window.addEventListener('app-ready', () => {
     if (userPref) {
       // El usuario ya tenia una preferencia guardada: aplicarla
       aplicarTema(userPref);
+      _redibujarGraficos();
       // Sincronizar la global para que la proxima vez que abra el navegador
       // arranque sin flash
       localStorage.setItem(THEME_KEY_GLOBAL, userPref);
     } else {
       // Primera vez del usuario: guardamos lo que esta aplicado actualmente
       // como su preferencia (light por default si no hay nada)
-      const actual = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+      const actual = document.documentElement.getAttribute('data-theme') || 'claro';
       localStorage.setItem(THEME_KEY_USER(email), actual);
     }
   }

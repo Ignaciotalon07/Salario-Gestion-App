@@ -66,7 +66,7 @@ window.addEventListener('app-ready', () => {
   b.id = 'aviso-activar-sonido';
   b.textContent = '🔔 Tocá acá para activar los sonidos de aviso';
   b.style.cssText = 'position:fixed;right:16px;bottom:16px;z-index:1500;padding:9px 14px;border-radius:999px;border:1px solid #f97316;'
-                  + 'background:var(--surface,#fff);color:#f97316;font-weight:600;font-size:12.5px;cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,.2)';
+                  + 'background:var(--surface,#fff);color:#f97316;font-weight:600;font-size:calc(12.5px*var(--fs,1));cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,.2)';
   b.onclick = () => { _avisoAudioCtx(); avisoSonido('mensaje'); b.remove(); };
   document.body.appendChild(b);
   const quitar = () => { _avisoAudioCtx(); b.remove(); };
@@ -79,6 +79,7 @@ let _avisoTituloTimer = null;
 let _avisoTituloStop = null;   // función: devuelve true cuando hay que dejar de parpadear
 
 function avisoParpadearTitulo(texto, debeParar) {
+  if (localStorage.getItem('avisos_parpadeo') === '0') return;   // Configuración → Avisos y sonidos
   if (_avisoTituloOriginal === null) _avisoTituloOriginal = document.title;
   _avisoTituloStop = debeParar || null;
   if (_avisoTituloTimer) clearInterval(_avisoTituloTimer);
@@ -101,6 +102,7 @@ function avisoPararTitulo() {
 // ────────── 1) Repositorio: item nuevo/editado por otra persona ──────────
 // Se llama desde el realtime de repositorio.js
 function avisoRepositorioNovedad(item, fueEditado) {
+  if (localStorage.getItem('avisos_repo') === '0') return;   // Configuración → Avisos y sonidos
   const me = (typeof getCurrentUserName === 'function') ? getCurrentUserName() : null;
   const autor = fueEditado ? (item.editado_por || item.subido_por) : item.subido_por;
   if (!autor || autor === me) return;   // lo que cargo yo no me avisa
@@ -122,6 +124,7 @@ function avisoRepositorioNovedad(item, fueEditado) {
 // Suena igual que el Repositorio. Si estás en otra pestaña, el título parpadea
 // hasta que volvés a la plataforma.
 function avisoPendienteAsignado(cliente, reasignado) {
+  if (localStorage.getItem('avisos_asig') === '0') return;   // Configuración → Avisos y sonidos
   avisoSonido('mensaje');
   if (document.hidden) {
     avisoParpadearTitulo(`📌 ${reasignado ? 'Te reasignaron' : 'Nuevo pendiente'}: ${cliente || ''}`, () => !document.hidden);
@@ -402,6 +405,7 @@ function _avisoHoyKey() {
 }
 
 function _avisoViernesDebeMostrar() {
+  if (localStorage.getItem('avisos_viernes') === '0') return false;   // Configuración → Avisos y sonidos
   const me = (typeof getCurrentUserName === 'function') ? getCurrentUserName() : null;
   if (!me || !AVISO_VIERNES_USUARIOS.includes(me)) return false;
   const ahora = new Date();

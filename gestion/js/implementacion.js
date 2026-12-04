@@ -80,14 +80,14 @@ function renderPanelHoy() {
     const d = Math.round((f - hoy) / 86400000);
     const txt = d < 0 ? `hace ${-d} d` : d === 0 ? 'hoy' : d === 1 ? 'mañana' : `en ${d} d`;
     const col = d < 0 ? 'var(--red)' : d <= 1 ? 'var(--amber)' : 'var(--text3)';
-    return `<span style="font-size:11px;font-weight:600;color:${col};white-space:nowrap">${txt}</span>`;
+    return `<span style="font-size:calc(11px*var(--fs,1));font-weight:600;color:${col};white-space:nowrap">${txt}</span>`;
   };
 
   // Mini-contadores de arriba del panel
   const stat = (n, label, color) => `
     <div style="flex:1;text-align:center;padding:10px 4px;border-radius:10px;background:var(--surface2)">
-      <div style="font-size:20px;font-weight:800;color:${color}">${n}</div>
-      <div style="font-size:10.5px;color:var(--text3);margin-top:1px">${label}</div>
+      <div style="font-size:calc(20px*var(--fs,1));font-weight:800;color:${color}">${n}</div>
+      <div style="font-size:calc(10.5px*var(--fs,1));color:var(--text3);margin-top:1px">${label}</div>
     </div>`;
 
   // Tareas agrupadas por cliente: primero los que tienen más vencidas
@@ -115,8 +115,8 @@ function renderPanelHoy() {
                  onclick="_panelHoyExpandido=false;renderPanelHoy();irATareaImpl('${t.id}','${t.cliente_id}')">
       <span style="width:8px;height:8px;border-radius:50%;background:${dot};margin-top:5px;flex-shrink:0"></span>
       <div style="flex:1;min-width:0">
-        <div style="font-size:12.5px;color:var(--text);line-height:1.3">${String(t.orden ?? '').padStart(2, '0')} · ${escapeHtmlImpl(t.tarea)}</div>
-        <div style="font-size:10.5px;color:var(--text3);margin-top:2px">${estado}${fase ? ' · ' + fase.icono + ' ' + fase.nombre : ''}</div>
+        <div style="font-size:calc(12.5px*var(--fs,1));color:var(--text);line-height:1.3">${String(t.orden ?? '').padStart(2, '0')} · ${escapeHtmlImpl(t.tarea)}</div>
+        <div style="font-size:calc(10.5px*var(--fs,1));color:var(--text3);margin-top:2px">${estado}${fase ? ' · ' + fase.icono + ' ' + fase.nombre : ''}</div>
       </div>
       ${relFecha(t)}
     </div>`;
@@ -128,8 +128,8 @@ function renderPanelHoy() {
                   border-left:1px solid var(--border);box-shadow:-12px 0 32px rgba(0,0,0,.18);display:flex;flex-direction:column;text-align:left">
       <div style="display:flex;align-items:center;justify-content:space-between;padding:16px 18px 12px">
         <div>
-          <div style="font-size:16px;font-weight:700;color:var(--text)">🎯 Mi día</div>
-          <div style="font-size:12px;color:var(--text3);margin-top:2px">Implementación · ${escapeHtmlImpl(me)}</div>
+          <div style="font-size:calc(16px*var(--fs,1));font-weight:700;color:var(--text)">🎯 Mi día</div>
+          <div style="font-size:calc(12px*var(--fs,1));color:var(--text3);margin-top:2px">Implementación · ${escapeHtmlImpl(me)}</div>
         </div>
         <button class="btn-sm" onclick="cerrarPanelHoy()">✕</button>
       </div>
@@ -141,12 +141,12 @@ function renderPanelHoy() {
       </div>
       <div style="flex:1;overflow:auto;padding:0 10px 16px;border-top:1px solid var(--border)">
         ${grupos.length === 0
-          ? `<div style="text-align:center;color:var(--text3);padding:40px 10px;font-size:13px">No tenés tareas de implementación abiertas. 🎉</div>`
+          ? `<div style="text-align:center;color:var(--text3);padding:40px 10px;font-size:calc(13px*var(--fs,1))">No tenés tareas de implementación abiertas. 🎉</div>`
           : grupos.map(g => `
             <div style="padding:14px 8px 4px">
               <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
-                <span style="font-size:13px;font-weight:700;color:var(--text)">${escapeHtmlImpl(g.nombre)}</span>
-                <span style="font-size:11px;color:var(--text3);white-space:nowrap">
+                <span style="font-size:calc(13px*var(--fs,1));font-weight:700;color:var(--text)">${escapeHtmlImpl(g.nombre)}</span>
+                <span style="font-size:calc(11px*var(--fs,1));color:var(--text3);white-space:nowrap">
                   ${g.tareas.length} tarea${g.tareas.length !== 1 ? 's' : ''}
                   ${g.prog ? ` · <span style="color:var(--blue)">${g.prog} en progreso</span>` : ''}
                   ${g.venc ? ` · <span style="color:var(--red);font-weight:600">${g.venc} vencida${g.venc !== 1 ? 's' : ''}</span>` : ''}
@@ -160,10 +160,10 @@ function renderPanelHoy() {
   // Botón "Mi día · N" arriba a la derecha; al tocarlo se abre el panel lateral
   const total = mias.length;
   cont.innerHTML = `
-    <button class="btn-secondary" style="display:inline-flex;align-items:center;gap:7px;padding:7px 12px;font-size:13px"
+    <button class="btn-secondary" style="display:inline-flex;align-items:center;gap:7px;padding:7px 12px;font-size:calc(13px*var(--fs,1))"
             onclick="abrirPanelHoy()">
-      🎯 Mi día
-      <span style="background:${vencidas.length ? 'var(--red)' : 'var(--text3)'};color:#fff;border-radius:999px;font-size:11px;font-weight:700;padding:1px 7px">${total}</span>
+      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg> Mi día
+      <span class="hoy-n" style="background:${vencidas.length ? 'var(--red)' : 'var(--text3)'};color:#fff;border-radius:999px;font-size:calc(11px*var(--fs,1));font-weight:700;padding:1px 7px">${total}</span>
     </button>
     ${_panelHoyExpandido ? `<div class="${_panelHoyAnim ? 'hoy-anim-' + _panelHoyAnim : ''}">${drawerHtml}</div>` : ''}`;
   // La animación se reproduce una sola vez (si no, cada re-render la repetiría)
@@ -823,7 +823,7 @@ function renderGanttRow(t, idx, minDate, pxDay, totalWidth) {
                border-radius:${tardio ? '4px 0 0 4px' : '4px'};
                background:${esCliente ? rayas('var(--green)') : 'var(--green)'};opacity:0.9;
                display:flex;align-items:center;padding-left:6px;overflow:hidden;white-space:nowrap;
-               font-size:10px;font-weight:700;color:white;">
+               font-size:calc(10px*var(--fs,1));font-weight:700;color:white;">
             ${String(t.orden).padStart(2, '0')}
           </div>
           <!-- Extensión naranja: días de retraso (solo si se pasó) -->
@@ -1002,11 +1002,11 @@ function _resetFiltrosImpl() {
 // sección de Implementación. "Documentos" todavía no existe (Próximamente).
 function renderImplNav() {
   const secciones = [
-    { k: 'inicio', ico: '👥', titulo: 'Clientes',       desc: 'Tareas, fases, fechas y avance de cada cliente' },
-    { k: 'proy',   ico: '🧩', titulo: 'Proyectos',      desc: 'Trabajos puntuales para clientes de soporte' },
-    { k: 'disp',   ico: '📅', titulo: 'Disponibilidad', desc: 'Gantt general y carga por mes' },
-    { k: 'docs',   ico: '📁', titulo: 'Documentos',     desc: 'Material estándar de implementación', pronto: true },
-    { k: 'feedback', ico: '💬', titulo: 'Feedback',    desc: 'Opiniones de los clientes sobre la implementación', pronto: true },
+    { k: 'inicio', ico: `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 7m-4 0a4 4 0 1 0 8 0a4 4 0 1 0 -8 0"/><path d="M3 21v-2a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4v2"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/><path d="M21 21v-2a4 4 0 0 0 -3 -3.85"/></svg>`, titulo: 'Clientes',       desc: 'Tareas, fases, fechas y avance de cada cliente' },
+    { k: 'proy',   ico: `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h3a1 1 0 0 0 1 -1v-1a2 2 0 0 1 4 0v1a1 1 0 0 0 1 1h3a1 1 0 0 1 1 1v3a1 1 0 0 0 1 1h1a2 2 0 0 1 0 4h-1a1 1 0 0 0 -1 1v3a1 1 0 0 1 -1 1h-3a1 1 0 0 1 -1 -1v-1a2 2 0 0 0 -4 0v1a1 1 0 0 1 -1 1h-3a1 1 0 0 1 -1 -1v-3a1 1 0 0 1 1 -1h1a2 2 0 0 0 0 -4h-1a1 1 0 0 1 -1 -1v-3a1 1 0 0 1 1 -1"/></svg>`, titulo: 'Proyectos',      desc: 'Trabajos puntuales para clientes de soporte' },
+    { k: 'disp',   ico: `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2v-12"/><path d="M16 3v4"/><path d="M8 3v4"/><path d="M4 11h16"/><path d="M8 15h2v2h-2z"/></svg>`, titulo: 'Disponibilidad', desc: 'Gantt general y carga por mes' },
+    { k: 'docs',   ico: `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4l3 3h7a2 2 0 0 1 2 2v8a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-11a2 2 0 0 1 2 -2"/></svg>`, titulo: 'Documentos',     desc: 'Material estándar de implementación', pronto: true },
+    { k: 'feedback', ico: `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21v-13a3 3 0 0 1 3 -3h10a3 3 0 0 1 3 3v6a3 3 0 0 1 -3 3h-9l-4 4"/><path d="M8 9h8"/><path d="M8 13h6"/></svg>`, titulo: 'Feedback',    desc: 'Opiniones de los clientes sobre la implementación', pronto: true },
   ];
   const html = (activa) => `
     <div class="impl-nav">
@@ -1026,9 +1026,17 @@ function renderImplNav() {
   if (c) c.innerHTML = html('proy');
 }
 
+// Anima la pantalla que quedó visible al navegar entre Clientes / Proyectos / Disponibilidad
+function _implAnimarVista() {
+  const ids = ['impl-lista-view', 'impl-proy-view', 'impl-disp-view'];
+  const v = ids.map(i => document.getElementById(i)).find(e => e && e.style.display !== 'none');
+  if (!v) return;
+  v.classList.remove('rd-nav-in'); void v.offsetWidth; v.classList.add('rd-nav-in');
+}
+
 function irImplSeccion(k) {
-  if (k === 'disp') { abrirDisponibilidadImpl(); return; }
-  if (k === 'proy') { abrirProyectos(); return; }
+  if (k === 'disp') { abrirDisponibilidadImpl(); _implAnimarVista(); return; }
+  if (k === 'proy') { abrirProyectos(); _implAnimarVista(); return; }
   if (k === 'inicio') {
     window._implDispAbierta = false;
     window._implProyAbierta = false;
@@ -1037,6 +1045,7 @@ function irImplSeccion(k) {
     window._implVolverADisp = false;
     renderImplementacion();
     window.scrollTo({ top: 0 });
+    _implAnimarVista();
   }
 }
 
@@ -1044,7 +1053,9 @@ function irImplSeccion(k) {
 window._implTab = window._implTab || 'tareas';
 
 function setImplTab(tab) {
+  const cambio = window._implTab !== tab;
   window._implTab = tab;
+  window._implTabAnimar = cambio;   // anima el contenido solo al cambiar de pestaña
   renderImplementacion();
 }
 
@@ -1058,16 +1069,16 @@ function renderImplTabs(c, totalTareas) {
   return `
     <div class="impl-detalle-tabs">
       <button class="impl-detalle-tab ${(tab !== 'documentos' && tab !== 'info' && tab !== 'relev') ? 'active' : ''}" onclick="setImplTab('tareas')">
-        ${(typeof implEnPreparacion === 'function' && implEnPreparacion(c.id)) ? '🚀 Inicio' : '📋 Tareas'} <span class="impl-detalle-tab__n">${totalTareas}</span>
+        ${(typeof implEnPreparacion === 'function' && implEnPreparacion(c.id)) ? 'Inicio' : 'Tareas'} <span class="impl-detalle-tab__n">${totalTareas}</span>
       </button>
-      <button class="impl-detalle-tab ${tab === 'documentos' ? 'active' : ''}" onclick="setImplTab('documentos')">
-        📁 Documentos <span class="impl-detalle-tab__n">${nDocs}</span>
-      </button>
+      ${c.area === 'soporte' ? '' : `<button class="impl-detalle-tab ${tab === 'documentos' ? 'active' : ''}" onclick="setImplTab('documentos')">
+        Documentos <span class="impl-detalle-tab__n">${nDocs}</span>
+      </button>`}
       <button class="impl-detalle-tab ${tab === 'info' ? 'active' : ''}" onclick="setImplTab('info')">
-        🧾 Información ${nEmp ? `<span class="impl-detalle-tab__n">${nEmp}</span>` : ''}${puntito}
+        Información ${nEmp ? `<span class="impl-detalle-tab__n">${nEmp}</span>` : ''}${puntito}
       </button>
       <button class="impl-detalle-tab ${tab === 'relev' ? 'active' : ''}" onclick="setImplTab('relev')">
-        📝 Relevamiento ${nOm ? `<span class="impl-detalle-tab__n" title="Preguntas omitidas por el cliente">${nOm}</span>` : ''}
+        Relevamiento ${nOm ? `<span class="impl-detalle-tab__n" title="Preguntas omitidas por el cliente">${nOm}</span>` : ''}
       </button>
     </div>`;
 }
@@ -1208,7 +1219,7 @@ function renderClienteImplMiniCard(c) {
     ? `<div class="impl-mini__proxima">
          <span>Próxima tarea</span>
          <b title="${escapeHtmlImpl(proxima.tarea)}">${numProxima}. ${escapeHtmlImpl(proxima.tarea)}</b>
-         ${proxima.fecha_estimada ? `<small>${isTareaVencida(proxima) ? '⏰ Venció' : 'Vence'} ${formatFechaImpl(proxima.fecha_estimada)}</small>` : ''}
+         ${proxima.fecha_estimada ? `<small class="${isTareaVencida(proxima) ? 'impl-mini__venc' : ''}">${isTareaVencida(proxima) ? '⏰ Venció' : 'Vence'} ${formatFechaImpl(proxima.fecha_estimada)}</small>` : ''}
        </div>`
     : '';
 
@@ -1313,6 +1324,11 @@ function renderImplementacion() {
         if (filtros && destino) destino.appendChild(filtros);
         if (window._implTab === 'documentos' && typeof docsPostRender === 'function') docsPostRender();
         if (window._implTab === 'info' && typeof infoPostRender === 'function') infoPostRender();
+        // Animación de entrada al cambiar de pestaña (Tareas / Documentos / Información / Relevamiento)
+        if (window._implTabAnimar) {
+          window._implTabAnimar = false;
+          slot.classList.remove('rd-tab-in'); void slot.offsetWidth; slot.classList.add('rd-tab-in');
+        }
       }
       return;
     }
@@ -1385,7 +1401,7 @@ function renderImplementacion() {
   if (graduados.length > 0) {
     graduadosEl.innerHTML = `
       <div style="margin-top:32px">
-        <div style="font-size:12px;font-weight:600;color:var(--text3);letter-spacing:0.5px;text-transform:uppercase;margin-bottom:12px">
+        <div style="font-size:calc(12px*var(--fs,1));font-weight:600;color:var(--text3);letter-spacing:0.5px;text-transform:uppercase;margin-bottom:12px">
           🎓 Implementaciones finalizadas — ${graduados.length} cliente${graduados.length !== 1 ? 's' : ''}
         </div>
         <div class="impl-mini-grid" style="opacity:0.85">${graduados.map(c => renderClienteImplMiniCard(c)).join('')}</div>
@@ -1480,7 +1496,7 @@ function renderMetricasAvanzadas(implClientes) {
       </div>
       <div class="metric-card">
         <div class="metric-label">Etapa más demorada</div>
-        <div class="metric-value" style="font-size:14px;line-height:1.3;margin-top:6px;color:var(--amber)">${etapaMasDemorada ? escapeHtmlImpl(etapaMasDemorada.nombre) : '—'}</div>
+        <div class="metric-value" style="font-size:calc(14px*var(--fs,1));line-height:1.3;margin-top:6px;color:var(--amber)">${etapaMasDemorada ? escapeHtmlImpl(etapaMasDemorada.nombre) : '—'}</div>
         <div class="metric-sub">${etapaMasDemorada ? etapaMasDemorada.dias + ' días promedio · ' + etapaMasDemorada.muestra + ' muestra' + (etapaMasDemorada.muestra !== 1 ? 's' : '') : 'Sin datos'}</div>
       </div>
       <div class="metric-card">
@@ -1511,7 +1527,7 @@ function renderMetricasAvanzadas(implClientes) {
           `).join('')}
         </div>
       </div>
-    ` : `<div style="text-align:center;color:var(--text3);padding:14px;font-size:13px">Cuando termines algunas implementaciones, vas a ver los rankings acá.</div>`}
+    ` : `<div style="text-align:center;color:var(--text3);padding:14px;font-size:calc(13px*var(--fs,1))">Cuando termines algunas implementaciones, vas a ver los rankings acá.</div>`}
   `;
 }
 
@@ -1715,22 +1731,22 @@ function renderClienteImplCard(c, detalle = false) {
         <!-- 3 mini-cards de fechas -->
         <div class="impl-cliente-stats">
           <label class="impl-cliente-stat" onclick="event.stopPropagation();">
-            <span class="impl-cliente-stat-label">📅 Inicio</span>
+            <span class="impl-cliente-stat-label"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="16" rx="2"/><path d="M16 3v4M8 3v4M4 11h16"/></svg> Inicio</span>
             <input type="date" value="${fechaInicioVal}" onblur="if(this.value) cambiarFechaInicioCliente('${c.id}', this.value, this)" class="impl-cliente-stat-input" title="Fecha de inicio del proyecto">
           </label>
           <label class="impl-cliente-stat" onclick="event.stopPropagation();">
-            <span class="impl-cliente-stat-label">🎯 Objetivo</span>
+            <span class="impl-cliente-stat-label"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg> Objetivo</span>
             <input type="date" value="${fechaObjetivoVal}" onblur="if(this.value) cambiarFechaFinObjetivo('${c.id}', this.value, this)" class="impl-cliente-stat-input" title="Fecha objetivo de fin (deadline)">
           </label>
           <div class="impl-cliente-stat impl-cliente-stat--readonly">
-            <span class="impl-cliente-stat-label">⏱ Fin calculado</span>
+            <span class="impl-cliente-stat-label"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 3h6"/></svg> Fin calculado</span>
             <div class="impl-cliente-stat-value">${finCalcStr}</div>
             ${estadoStr ? `<div class="impl-cliente-stat-sub">${estadoStr}</div>` : ''}
           </div>
         </div>`}
 
         <!-- Hint visual de "click para expandir" cuando esta colapsada -->
-        ${isCollapsed ? `<div class="impl-cliente-expand-hint">Ver ${totalTareas} tareas <span style="font-size:9px">▾</span></div>` : ''}
+        ${isCollapsed ? `<div class="impl-cliente-expand-hint">Ver ${totalTareas} tareas <span style="font-size:calc(9px*var(--fs,1))">▾</span></div>` : ''}
       </div>
 
       <div class="impl-cliente-body">
@@ -1739,18 +1755,13 @@ function renderClienteImplCard(c, detalle = false) {
           (detalle && window._implTab === 'documentos') ? renderDocumentosCliente(c) : `
         ${enPrep ? renderInicioPrepHtml(c) + '<section class="ipx-crono"><div class="ipx-h">🗓️ Cronograma <small>Ajustá duración, responsable y predecesoras. El cliente todavía no lo ve.</small></div>' : (detalle && typeof renderInicioEquipo === 'function' ? renderInicioEquipo(c.id, false) : '')}
         ${(() => { _implSideHtml = (detalle && !enPrep && typeof renderInicioSide === 'function') ? renderInicioSide(c.id) : ''; return `<div class="impl-det-grid ${_implSideHtml ? '' : 'impl-det-grid--solo'}"><div class="impl-det-main">`; })()}
-        ${(detalle && !enPrep) ? '<div id="impl-detalle-filtros-slot"></div>' : ''}
-        ${renderClienteViewToggle(c)}
+        ${renderClienteViewToggle(c, detalle && !enPrep)}
         ${window._implEditMode[c.id]
           ? `<div class="impl-edit-banner">
                <button class="btn-primary btn-primary--sm" onclick="confirmarEdicionCliente('${c.id}', event)">✓ Confirmar</button>
-               <span style="font-size:12px;color:var(--accent)">✏️ Modo edición activo</span>
+               <span style="font-size:calc(12px*var(--fs,1));color:var(--accent)">✏️ Modo edición activo</span>
              </div>`
-          : getVistaCliente(c.id) !== 'gantt'
-            ? `<div style="margin-bottom:10px">
-                 <button class="btn-sm" style="font-size:11px" onclick="toggleEditModeCliente('${c.id}', event)">✏️ Editar plantilla</button>
-               </div>`
-            : ''
+          : ''
         }
         ${getVistaCliente(c.id) === 'gantt'
           ? renderGanttCliente(tareasVisibles, c, getEscalaCliente(c.id))
@@ -1853,10 +1864,10 @@ function renderListaFases(c, tareasCliente, tareasVisibles) {
                       : f.estado === 'activa'   ? 'var(--accent)'
                       : 'var(--border2)';
       const badge     = f.estado === 'completa'
-        ? `<span class="badge b-green" style="font-size:10px">✓ Completa</span>`
+        ? `<span class="badge b-green" style="font-size:calc(10px*var(--fs,1))">✓ Completa</span>`
         : f.estado === 'activa'
-        ? `<span class="badge b-blue" style="font-size:10px">${f.completas}/${f.total}</span>`
-        : `<span style="font-size:11px;color:var(--text3)">${f.completas}/${f.total}</span>`;
+        ? `<span class="badge b-blue" style="font-size:calc(10px*var(--fs,1))">${f.completas}/${f.total}</span>`
+        : `<span style="font-size:calc(11px*var(--fs,1));color:var(--text3)">${f.completas}/${f.total}</span>`;
 
       const tareasRender = hayFiltro ? tareasVisFase : tareasDeFase;
 
@@ -1880,7 +1891,7 @@ function renderListaFases(c, tareasCliente, tareasVisibles) {
                 <button class="plantilla-row__btn plantilla-row__btn--delete" style="margin-right:6px" title="Eliminar fase"
                   onclick="event.stopPropagation();eliminarFaseCliente('${c.id}','${f.key}',event)">×</button>
               ` : ''}
-              ${enEdicionCliente ? `<button class="btn-sm" style="font-size:11px;padding:2px 8px;margin-right:4px"
+              ${enEdicionCliente ? `<button class="btn-sm" style="font-size:calc(11px*var(--fs,1));padding:2px 8px;margin-right:4px"
                 onclick="event.stopPropagation();agregarTareaCliente('${c.id}','${f.key}')">+ Agregar tarea</button>` : ''}
               <div class="impl-fase-minibar">
                 <div class="impl-fase-minibar__fill" style="width:${f.pct}%;background:${colorBar}"></div>
@@ -1892,13 +1903,13 @@ function renderListaFases(c, tareasCliente, tareasVisibles) {
             <div class="impl-fase-tareas">
               ${tareasRender.length > 0
                 ? tareasRender.map((t, ti) => renderImplTarea(t, ti, tareasDeFase, numGlobal)).join('')
-                : '<div style="text-align:center;color:var(--text3);font-size:12px;padding:16px">Sin tareas. Usá "+ Agregar tarea" para añadir una.</div>'}
+                : '<div style="text-align:center;color:var(--text3);font-size:calc(12px*var(--fs,1));padding:16px">Sin tareas. Usá "+ Agregar tarea" para añadir una.</div>'}
             </div>` : ''}
         </div>`;
     }).join('')}
     ${enEdicionCliente ? `
       <div style="padding:10px 4px 4px">
-        <button class="btn-sm" style="font-size:11px;padding:4px 12px"
+        <button class="btn-sm" style="font-size:calc(11px*var(--fs,1));padding:4px 12px"
           onclick="event.stopPropagation();crearFaseCliente('${c.id}', event)">+ Nueva fase</button>
       </div>` : ''}
   </div>`;
@@ -1906,14 +1917,16 @@ function renderListaFases(c, tareasCliente, tareasVisibles) {
 
 // Toggle "Lista / Gantt" + escala (cuando Gantt) que va dentro de cada card
 let _implSideHtml = '';   // columna lateral del detalle (lo que hizo el cliente)
-function renderClienteViewToggle(c) {
+function renderClienteViewToggle(c, conFiltros) {
   const vista = getVistaCliente(c.id);
   const escala = getEscalaCliente(c.id);
+  const editando = !!(window._implEditMode && window._implEditMode[c.id]);
   return `
     <div class="impl-cliente-toolbar">
+      ${conFiltros ? '<div id="impl-detalle-filtros-slot"></div>' : ''}
       <div class="impl-filter-segmented impl-filter-segmented--sm">
-        <button class="filter-chip ${vista === 'lista' ? 'active' : ''}" onclick="setVistaCliente('${c.id}','lista')">📋 Lista</button>
-        <button class="filter-chip ${vista === 'gantt' ? 'active' : ''}" onclick="setVistaCliente('${c.id}','gantt')">📊 Gantt</button>
+        <button class="filter-chip ${vista === 'lista' ? 'active' : ''}" onclick="setVistaCliente('${c.id}','lista')">Lista</button>
+        <button class="filter-chip ${vista === 'gantt' ? 'active' : ''}" onclick="setVistaCliente('${c.id}','gantt')">Gantt</button>
       </div>
       ${vista === 'gantt' ? `
         <div class="impl-filter-segmented impl-filter-segmented--escala">
@@ -1921,7 +1934,10 @@ function renderClienteViewToggle(c) {
           <button class="filter-chip ${escala === 'semana' ? 'active' : ''}" onclick="setEscalaCliente('${c.id}','semana')">Semana</button>
           <button class="filter-chip ${escala === 'mes'    ? 'active' : ''}" onclick="setEscalaCliente('${c.id}','mes')">Mes</button>
         </div>` : ''}
-      <button class="btn-sm" style="font-size:11px;margin-left:auto" onclick="abrirModalReporteImpl('${c.id}', event)">📄 Reporte semanal</button>
+      <div class="impl-tb-der">
+        ${(!editando && vista !== 'gantt') ? `<button class="btn-sm" onclick="toggleEditModeCliente('${c.id}', event)"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L18.5 9.5a2.8 2.8 0 0 0-4-4L4 16v4M13.5 6.5l4 4"/></svg> Editar plantilla</button>` : ''}
+        <button class="btn-sm" onclick="abrirModalReporteImpl('${c.id}', event)"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3v4a1 1 0 0 0 1 1h4"/><path d="M17 21H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7l5 5v11a2 2 0 0 1-2 2zM9 13h6M9 17h6"/></svg> Reporte semanal</button>
+      </div>
     </div>`;
 }
 
@@ -2125,7 +2141,7 @@ function renderImplNotasSection(tareaId, notas, isExpanded) {
           </div>` : ''}
         <div class="nota-form" id="impl-nota-form-${tareaId}" style="display:${formOpen ? 'block' : 'none'}">
           <textarea class="nota-textarea" id="impl-nota-input-${tareaId}" placeholder="Que paso? Ej: el cliente nos envio los recibos por mail..."></textarea>
-          <label class="nota-vis"><input type="checkbox" id="impl-nota-vis-${tareaId}" checked /> 👁 Compartir con el cliente (le avisamos en su campanita)</label>
+          <label class="nota-vis"><input type="checkbox" id="impl-nota-vis-${tareaId}" checked /> <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M10 12a2 2 0 1 0 4 0a2 2 0 0 0-4 0"/><path d="M21 12c-2.4 4-5.4 6-9 6s-6.6-2-9-6c2.4-4 5.4-6 9-6s6.6 2 9 6"/></svg> Compartir con el cliente (le avisamos en su campanita)</label>
           <div class="btn-row" style="margin-top:6px">
             <button class="btn-primary btn-primary--sm" onclick="agregarImplNota('${tareaId}')">Guardar nota</button>
             <button class="btn-sm" onclick="toggleImplNotaForm('${tareaId}', false)">Cancelar</button>
@@ -3056,8 +3072,8 @@ function renderPlantilla() {
         <div class="plantilla-fase-header plantilla-fase-header--mobile">
           <div class="plantilla-fase-header__title">${f.icono} Fase ${IMPL_FASES.indexOf(f) + 1}: ${f.nombre}</div>
           <div class="plantilla-fase-header__actions">
-            <span style="font-size:11px;color:var(--text3)">${etapasFase.length} tarea${etapasFase.length !== 1 ? 's' : ''}</span>
-            <button class="btn-sm" style="font-size:11px;padding:2px 8px" onclick="agregarEtapaEnFase('${f.key}')">+ Agregar tarea</button>
+            <span style="font-size:calc(11px*var(--fs,1));color:var(--text3)">${etapasFase.length} tarea${etapasFase.length !== 1 ? 's' : ''}</span>
+            <button class="btn-sm" style="font-size:calc(11px*var(--fs,1));padding:2px 8px" onclick="agregarEtapaEnFase('${f.key}')">+ Agregar tarea</button>
           </div>
         </div>`;
 
@@ -3603,10 +3619,10 @@ function iniciarImplementacionConModal(clienteId) {
       <div style="display:flex;flex-direction:column;gap:10px;padding:8px 0 16px">
         ${Object.entries(PLANTILLA_TIPOS).map(([tipo, cfg]) => `
           <button class="plantilla-opcion-btn" onclick="confirmarIniciarImpl('${clienteId}','${tipo}')">
-            <span style="font-size:22px">${cfg.emoji}</span>
+            <span style="font-size:calc(22px*var(--fs,1))">${cfg.emoji}</span>
             <div>
-              <div style="font-weight:600;font-size:14px">${cfg.label}</div>
-              <div style="font-size:11px;color:var(--text3)">Plantilla ${cfg.label.toLowerCase()}</div>
+              <div style="font-weight:600;font-size:calc(14px*var(--fs,1))">${cfg.label}</div>
+              <div style="font-size:calc(11px*var(--fs,1));color:var(--text3)">Plantilla ${cfg.label.toLowerCase()}</div>
             </div>
           </button>
         `).join('')}
@@ -3711,7 +3727,7 @@ function renderGoLive(clienteId, tareasCliente, progreso) {
     <div class="impl-golive" style="border-top:1px solid var(--border);padding:10px 16px">
       <button class="impl-golive__toggle" style="color:${btnColor}"
         onclick="toggleGoLive('${clienteId}')">
-        ${btnLabel} <span style="font-size:9px">${abierto ? '▴' : '▾'}</span>
+        ${btnLabel} <span style="font-size:calc(9px*var(--fs,1))">${abierto ? '▴' : '▾'}</span>
       </button>
       ${abierto ? `
         <div class="impl-golive__lista">
@@ -3820,12 +3836,12 @@ function renderActividadCliente(clienteId) {
     <div class="impl-actividad">
       <button class="impl-actividad__toggle" onclick="toggleActividadCliente('${clienteId}')">
         📋 ${abierto ? 'Ocultar' : 'Ver'} actividad${eventos.length > 0 ? ` (${eventos.length})` : ''}
-        <span style="font-size:9px">${abierto ? '▴' : '▾'}</span>
+        <span style="font-size:calc(9px*var(--fs,1))">${abierto ? '▴' : '▾'}</span>
       </button>
       ${abierto ? `
         <div class="impl-actividad__timeline">
           ${eventos.length === 0
-            ? '<div style="color:var(--text3);font-size:12px;padding:12px">Sin actividad registrada todavía.</div>'
+            ? '<div style="color:var(--text3);font-size:calc(12px*var(--fs,1));padding:12px">Sin actividad registrada todavía.</div>'
             : eventos.slice(0, 15).map((e, i) => {
                 const cfg = iconoTipo[e.tipo] || { i: '◆', color: 'var(--text3)', label: e.tipo };
                 // Mostrar brecha si pasaron más de 3 días entre eventos
@@ -3890,7 +3906,7 @@ function abrirModalReasignarMasivo() {
         </div>
       </div>
 
-      <div id="reasignar-preview" style="margin-top:8px;font-size:13px;color:var(--text2);line-height:1.5"></div>
+      <div id="reasignar-preview" style="margin-top:8px;font-size:calc(13px*var(--fs,1));color:var(--text2);line-height:1.5"></div>
 
       <div class="modal-actions">
         <button class="btn-secondary btn-secondary--sm" onclick="cerrarModalReasignarMasivo()">Cancelar</button>
@@ -3938,7 +3954,7 @@ function actualizarReasignarPreview() {
     btn.textContent = 'Reasignar';
     return;
   }
-  preview.innerHTML = `Se transferirán <strong>${afectadas.length} tarea${afectadas.length !== 1 ? 's' : ''}</strong> de <strong>${escapeHtmlImpl(de)}</strong> a <strong>${escapeHtmlImpl(a)}</strong>.<br><span style="font-size:11px;color:var(--text3)">Los pendientes viejos se cierran automáticamente y se crean nuevos para ${escapeHtmlImpl(a)}.</span>`;
+  preview.innerHTML = `Se transferirán <strong>${afectadas.length} tarea${afectadas.length !== 1 ? 's' : ''}</strong> de <strong>${escapeHtmlImpl(de)}</strong> a <strong>${escapeHtmlImpl(a)}</strong>.<br><span style="font-size:calc(11px*var(--fs,1));color:var(--text3)">Los pendientes viejos se cierran automáticamente y se crean nuevos para ${escapeHtmlImpl(a)}.</span>`;
   btn.disabled = false;
   btn.textContent = `Transferir ${afectadas.length} tarea${afectadas.length !== 1 ? 's' : ''}`;
 }
@@ -4079,7 +4095,7 @@ function renderImplHistorial(tareaId) {
   if (eventos.length === 0) {
     return `<div class="impl-historial">
       <div class="impl-historial-label">Historial</div>
-      <div style="text-align:center;color:var(--text3);padding:8px;font-size:12px">Aún no hay eventos registrados.</div>
+      <div style="text-align:center;color:var(--text3);padding:8px;font-size:calc(12px*var(--fs,1))">Aún no hay eventos registrados.</div>
     </div>`;
   }
   return `
@@ -4142,21 +4158,21 @@ function mostrarFestejo30(nombreCliente) {
       text-align:center;box-shadow:0 24px 64px rgba(0,0,0,0.5);
       animation:festejo-popup 0.4s cubic-bezier(0.34,1.56,0.64,1);
     ">
-      <div style="font-size:56px;margin-bottom:12px">🎉</div>
-      <div style="font-size:22px;font-weight:800;color:var(--text);margin-bottom:8px">
+      <div style="font-size:calc(56px*var(--fs,1));margin-bottom:12px">🎉</div>
+      <div style="font-size:calc(22px*var(--fs,1));font-weight:800;color:var(--text);margin-bottom:8px">
         ¡30% alcanzado!
       </div>
-      <div style="font-size:15px;color:var(--accent);font-weight:600;margin-bottom:16px">
+      <div style="font-size:calc(15px*var(--fs,1));color:var(--accent);font-weight:600;margin-bottom:16px">
         ${_esc(nombreCliente)}
       </div>
-      <div style="font-size:14px;color:var(--text2);margin-bottom:28px;line-height:1.5">
+      <div style="font-size:calc(14px*var(--fs,1));color:var(--text2);margin-bottom:28px;line-height:1.5">
         ${frase}<br>
-        <span style="color:var(--text3);font-size:12px">Un tercio de la implementación completado.</span>
+        <span style="color:var(--text3);font-size:calc(12px*var(--fs,1))">Un tercio de la implementación completado.</span>
       </div>
       <button onclick="document.getElementById('festejo-30-overlay').remove()" style="
         background:linear-gradient(135deg,#FF8C00,#E65C00);
         color:white;border:none;border-radius:10px;
-        padding:12px 32px;font-size:15px;font-weight:700;
+        padding:12px 32px;font-size:calc(15px*var(--fs,1));font-weight:700;
         cursor:pointer;font-family:inherit;
         box-shadow:0 4px 16px rgba(230,92,0,0.4);
       ">¡Vamos por más! 🚀</button>
@@ -4236,24 +4252,24 @@ function mostrarFestejoFase(nombreCliente, faseIdx, nombres, iconos) {
       text-align:center;box-shadow:0 24px 64px rgba(0,0,0,0.5);
       animation:festejo-popup 0.4s cubic-bezier(0.34,1.56,0.64,1);
     ">
-      <div style="font-size:52px;margin-bottom:10px">${faseIcono}</div>
-      <div style="font-size:12px;font-weight:600;letter-spacing:1px;text-transform:uppercase;
+      <div style="font-size:calc(52px*var(--fs,1));margin-bottom:10px">${faseIcono}</div>
+      <div style="font-size:calc(12px*var(--fs,1));font-weight:600;letter-spacing:1px;text-transform:uppercase;
            color:${colorAccent};margin-bottom:6px">
         ${esGoLive ? '¡Fase final!' : 'Nueva fase'}
       </div>
-      <div style="font-size:22px;font-weight:800;color:var(--text);margin-bottom:6px">
+      <div style="font-size:calc(22px*var(--fs,1));font-weight:800;color:var(--text);margin-bottom:6px">
         Fase ${numFase}: ${_esc(faseNombre)}
       </div>
-      <div style="font-size:14px;color:var(--accent);font-weight:600;margin-bottom:14px">
+      <div style="font-size:calc(14px*var(--fs,1));color:var(--accent);font-weight:600;margin-bottom:14px">
         ${_esc(nombreCliente)}
       </div>
-      <div style="font-size:14px;color:var(--text2);margin-bottom:28px;line-height:1.5">
+      <div style="font-size:calc(14px*var(--fs,1));color:var(--text2);margin-bottom:28px;line-height:1.5">
         ${frase}
       </div>
       <button onclick="document.getElementById('festejo-fase-overlay').remove()" style="
         background:${colorGrad};
         color:white;border:none;border-radius:10px;
-        padding:12px 32px;font-size:15px;font-weight:700;
+        padding:12px 32px;font-size:calc(15px*var(--fs,1));font-weight:700;
         cursor:pointer;font-family:inherit;
         box-shadow:0 4px 16px rgba(0,0,0,0.3);
       ">${esGoLive ? '¡Vamos por el cierre! 🏁' : '¡A la siguiente fase! 💪'}</button>
@@ -4384,25 +4400,25 @@ function renderImplArchivos(tareaId) {
 
   const tarjetas = archivos.map(a => `
     <div class="${(typeof avClase === 'function' ? avClase('tarea_archivo', a.id) : '').trim()}" style="display:flex;align-items:center;gap:10px;padding:8px 10px;background:var(--surface2);border-radius:8px;border:1px solid var(--border)">
-      <span style="font-size:22px;flex-shrink:0;line-height:1">${iconoArchivo(a.tipo_mime, a.nombre)}</span>
+      <span style="font-size:calc(22px*var(--fs,1));flex-shrink:0;line-height:1">${iconoArchivo(a.tipo_mime, a.nombre)}</span>
       <div style="flex:1;min-width:0">
-        <div style="font-size:12px;font-weight:600;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap"
+        <div style="font-size:calc(12px*var(--fs,1));font-weight:600;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap"
              title="${escapeHtmlImpl(a.nombre)}">${escapeHtmlImpl(a.nombre)}</div>
-        <div style="font-size:11px;color:var(--text3);margin-top:1px">
+        <div style="font-size:calc(11px*var(--fs,1));color:var(--text3);margin-top:1px">
           ${escapeHtmlImpl(a.subido_por || 'Equipo')} · ${tiempoRelativoImpl(a.created_at)}${a.tamano_bytes ? ' · ' + _formatBytes(a.tamano_bytes) : ''}
         </div>
       </div>
       <div style="display:flex;gap:5px;flex-shrink:0">
         <button onclick="descargarArchivoTarea('${escapeHtmlImpl(a.id)}', '${escapeHtmlImpl(a.storage_path)}')"
           title="Descargar"
-          style="display:flex;align-items:center;gap:4px;padding:5px 10px;border:1px solid var(--border);border-radius:6px;background:var(--surface);color:var(--text2);font-size:11px;font-weight:500;cursor:pointer;white-space:nowrap"
+          style="display:flex;align-items:center;gap:4px;padding:5px 10px;border:1px solid var(--border);border-radius:6px;background:var(--surface);color:var(--text2);font-size:calc(11px*var(--fs,1));font-weight:500;cursor:pointer;white-space:nowrap"
           onmouseover="this.style.background='var(--hover)'" onmouseout="this.style.background='var(--surface)'">
           ⬇ Descargar
         </button>
         ${typeof avBoton === 'function' ? avBoton('tarea_archivo', a.id) : ''}
         <button onclick="eliminarArchivoTarea('${escapeHtmlImpl(a.id)}', '${escapeHtmlImpl(a.storage_path)}', '${escapeHtmlImpl(tareaId)}')"
           title="Eliminar"
-          style="display:flex;align-items:center;justify-content:center;width:28px;height:28px;border:1px solid var(--border);border-radius:6px;background:var(--surface);color:var(--text3);font-size:14px;cursor:pointer;line-height:1"
+          style="display:flex;align-items:center;justify-content:center;width:28px;height:28px;border:1px solid var(--border);border-radius:6px;background:var(--surface);color:var(--text3);font-size:calc(14px*var(--fs,1));cursor:pointer;line-height:1"
           onmouseover="this.style.color='var(--red)';this.style.borderColor='var(--red)'" onmouseout="this.style.color='var(--text3)';this.style.borderColor='var(--border)'">
           ×
         </button>
@@ -4412,18 +4428,18 @@ function renderImplArchivos(tareaId) {
   return `
     <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border)">
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
-        <span style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--text3)">
-          📎 Archivos${archivos.length > 0 ? ` <span style="font-weight:400;text-transform:none;letter-spacing:0">(${archivos.length})</span>` : ''}
+        <span style="font-size:calc(11px*var(--fs,1));font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--text3)">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M15 7l-6.5 6.5a1.5 1.5 0 0 0 3 3L18 10a3 3 0 0 0-6-6l-6.5 6.5a4.5 4.5 0 0 0 9 9L21 13"/></svg> Archivos${archivos.length > 0 ? ` <span style="font-weight:400;text-transform:none;letter-spacing:0">(${archivos.length})</span>` : ''}
         </span>
         <button onclick="abrirSelectorArchivo('${escapeHtmlImpl(tareaId)}')"
-          style="display:flex;align-items:center;gap:4px;padding:4px 10px;border:1px solid var(--border);border-radius:6px;background:var(--surface);color:var(--text2);font-size:11px;font-weight:500;cursor:pointer"
+          style="display:flex;align-items:center;gap:4px;padding:4px 10px;border:1px solid var(--border);border-radius:6px;background:var(--surface);color:var(--text2);font-size:calc(11px*var(--fs,1));font-weight:500;cursor:pointer"
           onmouseover="this.style.background='var(--hover)'" onmouseout="this.style.background='var(--surface)'">
           + Adjuntar
         </button>
       </div>
       ${archivos.length > 0
         ? `<div style="display:flex;flex-direction:column;gap:6px">${tarjetas}</div>`
-        : `<div style="font-size:12px;color:var(--text3);padding:2px 0">Sin archivos adjuntos.</div>`}
+        : `<div style="font-size:calc(12px*var(--fs,1));color:var(--text3);padding:2px 0">Sin archivos adjuntos.</div>`}
     </div>`;
 }
 
@@ -4603,7 +4619,7 @@ function _refreshModalNotasArchivos(tareaId) {
     <!-- Notas -->
     <div class="mtm-seccion">
       <div class="mtm-seccion-header">
-        <span class="mtm-seccion-titulo">📝 Notas${notas.length > 0 ? ` (${notas.length})` : ''}</span>
+        <span class="mtm-seccion-titulo"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3v4a1 1 0 0 0 1 1h4"/><path d="M17 21H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7l5 5v11a2 2 0 0 1-2 2zM9 13h6M9 17h6"/></svg> Notas${notas.length > 0 ? ` (${notas.length})` : ''}</span>
         <button class="mtm-seccion-btn" onclick="_toggleModalNotaForm('${tareaId}')">+ Nueva nota</button>
       </div>
       ${notas.length > 0
@@ -4665,7 +4681,7 @@ function _convHtml(tareaId) {
   if (!c || !c.hilo) return '';
   const nuevos = c.msgs.length;
   return `<div class="mtm-seccion mtm-conv">
-    <div class="mtm-seccion-header"><span class="mtm-seccion-titulo">💬 Conversación con el cliente${nuevos ? ` (${nuevos})` : ''}</span></div>
+    <div class="mtm-seccion-header"><span class="mtm-seccion-titulo"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21v-13a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v6a3 3 0 0 1-3 3h-9l-4 4"/></svg> Conversación con el cliente${nuevos ? ` (${nuevos})` : ''}</span></div>
     ${c.msgs.map(m => `<div class="mtm-conv-m ${m.autor_tipo === 'equipo' ? 'eq' : 'cli'}">
       <div class="mtm-nota-header"><span class="mtm-nota-autor">${escapeHtmlImpl(m.autor_tipo === 'equipo' ? (m.autor_nombre || 'Equipo') : (m.autor_nombre || 'Cliente') + ' (cliente)')}</span><span class="mtm-nota-time">${tiempoRelativoImpl(m.created_at)}</span></div>
       <div class="mtm-nota-texto">${escapeHtmlImpl(m.texto)}</div></div>`).join('')}
