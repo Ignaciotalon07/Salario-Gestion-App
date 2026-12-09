@@ -3956,3 +3956,8 @@ html.rd #kb-form-overlay .kb-modal-sheet > div:last-child > div:last-child { fle
 html.rd #kb-form-overlay #kb-form-submit { height: 40px; padding: 0 26px; border-radius: 99px; font-weight: 500; border: 0; background: linear-gradient(180deg, #f07a3c, #e5702e); box-shadow: 0 4px 14px rgba(229,112,46,.4), inset 0 1px 0 rgba(255,255,255,.35); color: #fff; }
 html.rd #kb-form-overlay .kb-modal-sheet > div:last-child > div:last-child .btn-secondary { background: none !important; border: 0 !important; box-shadow: none !important; color: #bdb2ab; font-weight: 600; padding: 0; }
 html.rd #kb-form-overlay .kb-modal-sheet > div:last-child > div:last-child .btn-secondary:hover { color: #fff; }
+
+/* Nav "siempre abierto": el contador va a la derecha también sin hover (evita el salto al pasar el mouse) */
+html.rd.cf-sb-abierta #app-root .sidebar .nav-badge {
+  position: static; margin: 0 10px 0 0; min-width: 20px; height: 20px; font-size: calc(11px*var(--fs,1));
+}
