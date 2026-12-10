@@ -22,6 +22,11 @@ function goTo(btn, id) {
   if (id === 'por-registrar' && typeof renderBorradores === 'function') {
     renderBorradores();
   }
+  // Campañas: dibuja la sección y da por vistos los avisos
+  if (id === 'campanas') {
+    if (typeof renderCampanas === 'function') renderCampanas();
+    if (typeof campMarcarVistas === 'function') campMarcarVistas();
+  }
   // Marcar repositorio como visto al entrar
   if (id === 'repositorio' && typeof marcarRepositorioVisto === 'function') {
     marcarRepositorioVisto();

@@ -589,6 +589,13 @@ function renderSaludoPanel() {
       cta: 'Ver repositorio →',
       accion: repoNuevoItemId ? `_saludoIrARepoItem('${repoNuevoItemId}')` : '_saludoIrARepositorio()',
     },
+    // Campañas nuevas creadas por otra persona (desaparecen al entrar a Campañas)
+    ...((typeof campAvisosPanel === 'function') ? campAvisosPanel().slice(0, 3).map(c => ({
+      bucket: 'notif', count: 1, color: '#E85002', icon: '📣',
+      msg: `<strong>${escapeHtmlSaludo(c.creado_por_nombre || 'Alguien del equipo')}</strong> creó la campaña "${escapeHtmlSaludo(c.titulo)}"${c.prioridad === 'muy_urgente' ? ' (muy urgente)' : ''}.`,
+      hace: c.created_at, prio: true,
+      cta: 'Ver campaña →', accion: `abrirSeccionCampanas('${c.id}')`,
+    })) : []),
     // Pendiente(s) con más de 50 días: "¿te olvidaste de cerrarlo?"
     ...(pendViejos.length > 0 ? [{
       bucket: 'notif',

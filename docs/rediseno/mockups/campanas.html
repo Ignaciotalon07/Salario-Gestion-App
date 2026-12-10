@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockup — Campañas</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=Fraunces:opsz,wght@9..144,300;9..144,400&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+:root{--acc:#E85002;--red:#C10801;--ok:#4cc38a;--card:rgba(255,255,255,.06);--line:rgba(255,255,255,.14);--tx:#f6f1ec;--mut:#9d928c}
+body{margin:0;min-height:100vh;font:14px 'DM Sans',system-ui,sans-serif;color:var(--tx);
+ background:radial-gradient(900px 500px at 0% 100%,rgba(232,80,2,.28),transparent 60%),radial-gradient(700px 500px at 100% 0%,rgba(193,8,1,.18),transparent 60%),#161317;padding:28px 40px 60px}
+h1,h2,h3{font-family:'Fraunces',Georgia,serif;font-weight:300;letter-spacing:-.03em;margin:0}
+.top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:22px}
+.top h1{font-size:34px}.top p{margin:4px 0 0;color:var(--mut)}
+.btn{height:40px;padding:0 20px;border-radius:99px;border:0;background:linear-gradient(180deg,#f07a3c,#e5702e);color:#fff;font:500 14px 'DM Sans';cursor:pointer;box-shadow:0 4px 14px rgba(229,112,46,.4)}
+.btn.sec{background:rgba(255,255,255,.08);border:.5px solid var(--line);box-shadow:none;color:#e9dfd8}
+.card{background:linear-gradient(155deg,rgba(255,255,255,.1),rgba(255,255,255,.03)),rgba(30,26,31,.7);border:.5px solid var(--line);border-radius:20px;padding:20px}
+.tabs{display:flex;gap:6px;margin-bottom:18px}
+.tab{font-family:'Fraunces',serif;font-size:16px;padding:8px 18px;border-radius:99px;cursor:pointer;color:#bdb2ab;border:.5px solid transparent}
+.tab.on{background:#f9f9f9;color:#111}
+.note{background:rgba(255,184,0,.1);border:.5px solid rgba(255,184,0,.4);color:#f3d58a;border-radius:14px;padding:10px 14px;margin-bottom:16px;font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:16px}
+.camp{cursor:pointer;transition:transform .2s,border-color .2s}.camp:hover{transform:translateY(-3px);border-color:rgba(232,80,2,.6)}
+.camp h3{font-size:21px;margin:10px 0 6px}.camp p{margin:0 0 14px;color:var(--mut);font-size:13px;line-height:1.45}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.chip{font-size:11px;letter-spacing:.06em;text-transform:uppercase;padding:4px 10px;border-radius:99px;border:.5px solid var(--line);color:#d9cfc8}
+.p-muy{background:rgba(193,8,1,.25);border-color:rgba(255,90,80,.5);color:#ffb0aa}
+.p-pri{background:rgba(232,80,2,.22);border-color:rgba(232,80,2,.5);color:#ffc29b}
+.p-nor{background:rgba(255,255,255,.07)}
+.bar{height:8px;border-radius:99px;background:rgba(255,255,255,.1);overflow:hidden;margin:12px 0 6px}
+.bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#E85002,#f6a15f)}
+.bar.done i{background:var(--ok)}
+.mut{color:var(--mut);font-size:12.5px}
+.warn{color:#ffb0aa}
+/* detalle */
+#det{display:none}
+.back{background:none;border:0;color:var(--mut);cursor:pointer;font:500 13px 'DM Sans';margin-bottom:12px;padding:0}
+.hd{display:grid;grid-template-columns:1fr 320px;gap:16px;margin-bottom:16px}
+.hd h2{font-size:30px;margin:8px 0 10px}
+.hd p.d{color:#d9cfc8;line-height:1.55;margin:0 0 14px}
+.file{display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:14px;background:rgba(0,0,0,.2);border:.5px solid var(--line);margin-top:8px}
+.file b{font-weight:500}.file span{color:var(--mut);font-size:12px;margin-left:auto}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:14px}
+.stat{background:rgba(0,0,0,.2);border-radius:14px;padding:10px 12px}.stat b{font:300 26px 'Fraunces',serif;display:block}
+.tools{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px;align-items:center}
+input.s,select{height:38px;border-radius:99px;border:.5px solid rgba(255,255,255,.24);background:rgba(0,0,0,.22);color:var(--tx);padding:0 16px;font:14px 'DM Sans';color-scheme:dark}
+input.s{width:240px}
+table{width:100%;border-collapse:collapse}
+th{font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--mut);font-weight:400;text-align:left;padding:8px 12px}
+td{padding:11px 12px;border-top:.5px solid rgba(255,255,255,.08);vertical-align:middle}
+tr.fila:hover{background:rgba(255,255,255,.04)}
+.chk{width:24px;height:24px;border-radius:8px;border:1.5px solid rgba(255,255,255,.35);display:grid;place-items:center;cursor:pointer;color:transparent;font-size:14px;transition:.15s}
+.chk.hecho{background:var(--ok);border-color:var(--ok);color:#0b2a1b}
+.chk.noap{background:rgba(255,255,255,.15);color:#ddd}
+.chk.prob{background:var(--red);border-color:var(--red);color:#fff}
+.est{border-radius:99px;font-size:12px;padding:4px 12px;border:.5px solid var(--line);cursor:pointer;background:rgba(255,255,255,.06);color:#e9dfd8}
+.e-hecho{background:rgba(76,195,138,.18);border-color:rgba(76,195,138,.5);color:#8fe3b8}
+.e-prob{background:rgba(193,8,1,.25);border-color:rgba(255,90,80,.5);color:#ffb0aa}
+.e-noap{color:var(--mut)}
+.nota{background:none;border:0;color:#c9bfb8;cursor:pointer;font:13px 'DM Sans'}
+.quien{font-size:12px;color:var(--mut)}
+/* aviso */
+.toast{position:fixed;right:24px;top:24px;width:340px;display:none;z-index:9;border-radius:20px;padding:16px 18px;
+ background:linear-gradient(155deg,rgba(255,255,255,.14),rgba(255,255,255,.04)),rgba(22,19,23,.82);border:.5px solid rgba(255,255,255,.3);backdrop-filter:blur(30px);box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.toast b{font-family:'Fraunces',serif;font-weight:300;font-size:18px;display:block;margin:2px 0 4px}
+.tile{display:flex;gap:14px;align-items:center;border-left:3px solid var(--acc)}
+.sec-t{font:10.5px 'DM Sans';letter-spacing:.1em;text-transform:uppercase;color:var(--mut);margin:26px 0 10px}
+</style>
+</head>
+<body>
+
+<!-- ============ LISTA ============ -->
+<div id="lista">
+  <div class="top">
+    <div><h1>Campañas</h1><p>Actualizaciones y cambios masivos para todos los clientes</p></div>
+    <button class="btn" onclick="abrirForm()">+ Nueva campaña</button>
+  </div>
+
+  <div class="sec-t">Así se ve el aviso en el Panel general (cuando alguien crea una campaña)</div>
+  <div class="card tile" style="margin-bottom:8px">
+    <div style="font-size:26px">📣</div>
+    <div style="flex:1"><b style="font-weight:500">Matías creó la campaña “Actualización de RIFL”</b>
+      <div class="mut">Prioridad muy urgente · vence el 18/12 · hace 5 min · 203 clientes</div></div>
+    <button class="btn sec" onclick="abrir()">Ver campaña →</button>
+  </div>
+
+  <div class="tabs" style="margin-top:22px">
+    <div class="tab on">Activas</div><div class="tab">Pausadas</div><div class="tab">Finalizadas</div>
+  </div>
+
+  <div class="grid">
+    <div class="card camp" onclick="abrir()">
+      <div class="row"><span class="chip p-muy">Muy urgente</span><span class="mut warn">Vence en 8 días</span></div>
+      <h3>Actualización de RIFL</h3>
+      <p>Reemplazar el ejecutable RIFL.exe por la versión 4.2.1 y verificar que abra sin errores.</p>
+      <div class="bar"><i style="width:63%"></i></div>
+      <div class="row mut"><span>128 de 203 clientes</span><b style="color:var(--tx);font-weight:500">63%</b></div>
+    </div>
+    <div class="card camp" onclick="abrir()">
+      <div class="row"><span class="chip p-pri">Prioritario</span><span class="mut">Vence el 30/12</span></div>
+      <h3>Nuevo formato de recibos</h3>
+      <p>Copiar la plantilla de recibo 2027 en la carpeta de reportes de cada cliente.</p>
+      <div class="bar"><i style="width:22%"></i></div>
+      <div class="row mut"><span>45 de 203 clientes</span><b style="color:var(--tx);font-weight:500">22%</b></div>
+    </div>
+    <div class="card camp" onclick="abrir()">
+      <div class="row"><span class="chip p-nor">Normal</span><span class="mut">Sin fecha límite</span></div>
+      <h3>Backup automático de bases</h3>
+      <p>Configurar la tarea programada de copia diaria de las bases de datos.</p>
+      <div class="bar"><i style="width:8%"></i></div>
+      <div class="row mut"><span>16 de 203 clientes</span><b style="color:var(--tx);font-weight:500">8%</b></div>
+    </div>
+    <div class="card camp" style="opacity:.75" onclick="abrir()">
+      <div class="row"><span class="chip p-nor">Normal</span><span class="chip" style="color:#8fe3b8">Finalizada</span></div>
+      <h3>Parche convenio comercio</h3>
+      <p>Aplicar la actualización de escalas del convenio.</p>
+      <div class="bar done"><i style="width:100%"></i></div>
+      <div class="row mut"><span>198 hechos · 5 no aplica</span><b style="color:var(--tx);font-weight:500">100%</b></div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ DETALLE ============ -->
+<div id="det">
+  <button class="back" onclick="volver()">← Volver a Campañas</button>
+  <div class="hd">
+    <div class="card">
+      <div class="row" style="justify-content:flex-start;gap:10px"><span class="chip p-muy">Muy urgente</span><span class="chip">Activa</span><span class="mut warn">Vence el 18/12 · en 8 días</span></div>
+      <h2>Actualización de RIFL</h2>
+      <p class="d">Reemplazar el ejecutable <b>RIFL.exe</b> por la versión 4.2.1 en la carpeta de Salario del cliente. Conectar por AnyDesk, hacer copia del anterior, pegar el nuevo y abrirlo para verificar que no dé error. Si el cliente no usa RIFL, marcar “No aplica”.</p>
+      <div class="mut" style="margin-bottom:4px">Archivos de la campaña (del Repositorio)</div>
+      <div class="file">📎 <b>RIFL_4.2.1.zip</b><span>38 MB · Repositorio</span><button class="btn sec" style="height:32px;padding:0 14px">Descargar</button></div>
+      <div class="file">📎 <b>Instructivo_actualizacion.pdf</b><span>1,2 MB · Repositorio</span><button class="btn sec" style="height:32px;padding:0 14px">Descargar</button></div>
+    </div>
+    <div class="card">
+      <div class="mut">Avance</div>
+      <div style="font:300 44px 'Fraunces',serif;letter-spacing:-.03em">63%</div>
+      <div class="bar"><i id="barra" style="width:63%"></i></div>
+      <div class="mut">128 de 203 clientes</div>
+      <div class="stats">
+        <div class="stat"><b id="n-hecho">118</b><span class="mut">Hechos</span></div>
+        <div class="stat"><b id="n-pend">75</b><span class="mut">Pendientes</span></div>
+        <div class="stat"><b id="n-noap">7</b><span class="mut">No aplica</span></div>
+        <div class="stat"><b id="n-prob" style="color:#ffb0aa">3</b><span class="mut">Con problema</span></div>
+      </div>
+      <div class="mut" style="margin-top:14px">● En vivo: ves los tildes del equipo al instante</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="tools">
+      <input class="s" placeholder="Buscar cliente...">
+      <select><option>Todos los estados</option><option>Solo pendientes</option><option>Hechos</option><option>No aplica</option><option>Con problema</option></select>
+      <select><option>Todos los tipos</option><option>Soporte</option><option>Implementación</option></select>
+      <select><option>Todos los asesores</option><option>Ignacio</option><option>Matías</option><option>Daniel</option><option>Renzo</option></select>
+      <span style="margin-left:auto" class="mut">Tocá el cuadradito para tildar · tocá el estado para cambiarlo</span>
+    </div>
+    <table>
+      <thead><tr><th style="width:44px"></th><th>Cliente</th><th>Tipo</th><th>Estado</th><th>Hecho por</th><th>Nota</th></tr></thead>
+      <tbody id="tb"></tbody>
+    </table>
+    <div class="mut" style="padding:14px 12px 0">Mostrando 8 de 203 clientes (ejemplo)</div>
+  </div>
+</div>
+
+<!-- ============ FORM ============ -->
+<div id="form" style="display:none;position:fixed;inset:0;background:rgba(8,6,10,.5);backdrop-filter:blur(10px);z-index:8;align-items:center;justify-content:center">
+  <div class="card" style="width:600px;max-height:90vh;overflow:auto;padding:28px 30px;background:linear-gradient(155deg,rgba(255,255,255,.14),rgba(255,255,255,.03)),rgba(22,19,23,.8)">
+    <div class="row"><h2 style="font-size:28px">Nueva campaña</h2><button class="btn sec" style="width:34px;height:34px;padding:0" onclick="cerrarForm()">✕</button></div>
+    <div class="note" style="margin-top:14px">💡 Al crearla, se suman todos los clientes y se avisa al equipo en el Panel general.</div>
+    <label class="mut">TÍTULO</label><br><input class="s" style="width:100%;margin:6px 0 14px" value="Actualización de RIFL"><br>
+    <label class="mut">QUÉ HAY QUE HACERLE AL CLIENTE</label><br>
+    <textarea style="width:100%;min-height:100px;margin:6px 0 14px;border-radius:18px;border:.5px solid rgba(255,255,255,.24);background:rgba(0,0,0,.22);color:var(--tx);padding:12px 16px;font:14px 'DM Sans'">Reemplazar RIFL.exe por la versión 4.2.1...</textarea>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px">
+      <div><label class="mut">PRIORIDAD</label><br><select style="width:100%;margin-top:6px"><option>Muy urgente</option><option>Prioritario</option><option>Normal</option></select></div>
+      <div><label class="mut">FECHA LÍMITE (opcional)</label><br><input class="s" style="width:100%;margin-top:6px" value="18/12/2026"></div>
+    </div>
+    <label class="mut">ARCHIVOS DEL REPOSITORIO</label><br>
+    <div class="file"><b>RIFL_4.2.1.zip</b><span>del Repositorio</span></div>
+    <button class="btn sec" style="margin-top:8px;height:34px">+ Elegir del Repositorio</button>
+    <div style="display:flex;justify-content:flex-end;gap:14px;margin-top:22px;align-items:center">
+      <a style="color:#bdb2ab;cursor:pointer" onclick="cerrarForm()">Cancelar</a><button class="btn" onclick="cerrarForm();aviso()">Crear campaña</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast">
+  <div class="mut">📣 Nueva campaña</div><b>Matías creó “Actualización de RIFL”</b>
+  <div class="mut">Muy urgente · vence el 18/12</div>
+  <button class="btn" style="height:34px;margin-top:10px" onclick="document.getElementById('toast').style.display='none';abrir()">Ver campaña</button>
+</div>
+
+<script>
+const clientes=[
+ ['Estudio Contable Pérez','Soporte','hecho','Ignacio · hoy 10:42',''],
+ ['Sudossilo S.A.','Soporte','pend','',''],
+ ['MEF Arquitectura','Implementación','pend','',''],
+ ['Colegio San Martín','Soporte','prob','Matías · ayer','El cliente no abre el sistema, reintentar el jueves'],
+ ['Municipalidad de Rosas','Soporte','noap','Daniel · 02/12','No usa RIFL'],
+ ['Transportes del Sur','Soporte','hecho','Renzo · hoy 09:15','Reinició el servidor'],
+ ['Panadería Los Álamos','Soporte','pend','',''],
+ ['Clínica Santa Rita','Implementación','pend','','']];
+const L={hecho:'Hecho',pend:'Pendiente',noap:'No aplica',prob:'Con problema'};
+const ciclo=['pend','hecho','noap','prob'];
+function pintar(){
+ document.getElementById('tb').innerHTML=clientes.map((c,i)=>`<tr class="fila">
+ <td><div class="chk ${c[2]=='hecho'?'hecho':c[2]=='noap'?'noap':c[2]=='prob'?'prob':''}" onclick="tilde(${i})">${c[2]=='hecho'?'✓':c[2]=='noap'?'—':c[2]=='prob'?'!':''}</div></td>
+ <td>${c[0]}</td><td class="mut">${c[1]}</td>
+ <td><span class="est ${c[2]=='hecho'?'e-hecho':c[2]=='prob'?'e-prob':c[2]=='noap'?'e-noap':''}" onclick="ciclar(${i})">${L[c[2]]}</span></td>
+ <td class="quien">${c[3]||'—'}</td>
+ <td><button class="nota">${c[4]?'📝 '+c[4]:'+ Agregar nota'}</button></td></tr>`).join('');
+}
+function tilde(i){clientes[i][2]=clientes[i][2]=='hecho'?'pend':'hecho';clientes[i][3]=clientes[i][2]=='hecho'?'Vos · recién':'';pintar()}
+function ciclar(i){const k=ciclo.indexOf(clientes[i][2]);clientes[i][2]=ciclo[(k+1)%4];clientes[i][3]=clientes[i][2]=='pend'?'':'Vos · recién';pintar()}
+function abrir(){lista.style.display='none';det.style.display='block';pintar()}
+function volver(){det.style.display='none';lista.style.display='block'}
+function abrirForm(){form.style.display='flex'}
+function cerrarForm(){form.style.display='none'}
+function aviso(){const t=document.getElementById('toast');t.style.display='block';setTimeout(()=>t.style.display='none',6000)}
+</script>
+</body>
+</html>

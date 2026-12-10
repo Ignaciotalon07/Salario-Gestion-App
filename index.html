@@ -19,6 +19,7 @@
     <!-- Rediseño (capa que se carga después y pisa estilos; se activa con la clase "rd" en <html>) -->
     <link rel="stylesheet" href="gestion/css/login.css?v=20261214e" />
     <link rel="stylesheet" href="gestion/css/rediseno.css?v=20261216d" />
+    <link rel="stylesheet" href="gestion/css/campanas.css?v=3" />
 
     <!-- Chart.js -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
@@ -384,8 +385,8 @@
               <span>Pendientes</span>
               <span class="nav-badge warn" id="pend-nav-badge">3</span>
             </button>
-            <!-- Campañas: botón sin función por ahora (se trabaja más adelante) -->
-            <button class="nav-item" type="button" id="nav-campanas" onclick="return false">
+            <!-- Campañas: actualizaciones masivas a todos los clientes -->
+            <button class="nav-item" type="button" id="nav-campanas" onclick="goTo(this, 'campanas')">
               <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l18 -5v12l-18 -5v-2"/><path d="M11.6 16.8a3 3 0 1 1 -5.8 -1.6"/></svg>
               <span>Campañas</span>
             </button>
@@ -2088,6 +2089,17 @@
             <div id="borradores-lista"></div>
           </div>
 
+          <div id="campanas" class="page">
+            <div class="page-header">
+              <div>
+                <div class="page-title">Campañas</div>
+                <div class="page-sub">Actualizaciones y cambios masivos para todos los clientes</div>
+              </div>
+              <button id="campanas-btn-nueva" class="btn-primary btn-primary--ghost" onclick="campAbrirForm()">Nueva campaña</button>
+            </div>
+            <div id="campanas-contenido"></div>
+          </div>
+
           <div id="repositorio" class="page">
             <div class="page-header">
               <div>
@@ -2368,6 +2380,7 @@
     <script src="gestion/js/supabase-client.js?v=20261215a"></script>
     <script src="compartido/inactividad.js?v=1"></script>
     <script src="gestion/js/auth.js?v=20261215a"></script>
+    <script src="gestion/js/campanas.js?v=4"></script>
     <script src="gestion/js/login-ui.js?v=20261216d"></script>
     <script src="gestion/js/data.js"></script>
     <script src="gestion/js/storage.js"></script>
@@ -2822,6 +2835,41 @@
   <!-- ════════════════════════════════════
      MODAL — Nueva / Editar solución KB
   ════════════════════════════════════ -->
+  <div id="camp-form-overlay" class="kb-modal-overlay">
+    <div class="kb-modal-sheet" onclick="event.stopPropagation()" style="max-height:90vh;overflow-y:auto;padding:0">
+      <div style="padding:24px 28px 12px">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start">
+          <div>
+            <div class="camp-f-title">Nueva campaña</div>
+            <div class="camp-f-sub">Documentá qué hay que hacerle a cada cliente y seguí el avance</div>
+          </div>
+          <button onclick="campCerrarForm()" class="camp-f-x">✕</button>
+        </div>
+      </div>
+      <div style="padding:0 28px 28px;display:flex;flex-direction:column;gap:14px">
+        <div class="camp-info">Al crearla, se suman todos los clientes y a todo el equipo le llega la novedad: la ven en la campanita y en el Panel general.</div>
+        <div class="form-group"><label class="fl">Título</label>
+          <input type="text" id="camp-f-titulo" maxlength="120" placeholder="Ej: Actualización de RIFL" /></div>
+        <div class="form-group"><label class="fl">Qué hay que hacerle al cliente</label>
+          <textarea id="camp-f-desc" style="min-height:110px" placeholder="Paso a paso: conectar, copiar el archivo, verificar que abra..."></textarea></div>
+        <div class="form-row">
+          <div class="form-group"><label class="fl">Prioridad</label>
+            <select id="camp-f-prio"><option value="muy_urgente">Muy urgente</option><option value="prioritario">Prioritario</option><option value="normal" selected>Normal</option></select></div>
+          <div class="form-group"><label class="fl">Fecha límite (opcional)</label>
+            <input type="date" id="camp-f-fecha" /></div>
+        </div>
+        <div class="form-group"><label class="fl">Material del Repositorio (obligatorio)</label>
+          <input type="text" id="camp-f-buscar" placeholder="Buscar por título del Repositorio..." oninput="campFiltrarArchivos(this.value)" style="margin-bottom:8px" />
+          <div id="camp-f-archivos" class="camp-pick"></div></div>
+        <div id="camp-f-error" class="alert alert-red" style="display:none;margin:0"></div>
+        <div style="display:flex;gap:10px;margin-top:4px">
+          <button class="btn-primary" id="camp-f-submit" onclick="campGuardarForm()">Crear campaña</button>
+          <button class="btn-secondary" onclick="campCerrarForm()">Cancelar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <div id="kb-form-overlay" class="kb-modal-overlay">
     <div class="kb-modal-sheet" onclick="event.stopPropagation()" style="max-height:90vh;overflow-y:auto;scrollbar-color:var(--border2) transparent;scrollbar-width:thin;padding:0">
       <!-- Header sticky -->
