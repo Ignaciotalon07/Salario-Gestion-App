@@ -58,8 +58,6 @@ function _campSuscribir() {
           // Aviso a los demás: suena si la creó otra persona
           const mia = currentMember && n.creado_por === currentMember.email;
           if (!mia && typeof avisoSonido === 'function') avisoSonido('mensaje');
-          // Los clientes llegan por el trigger de la base; los recargamos
-          _campRecargarClientes(n.id);
         }
       } else if (eventType === 'UPDATE') {
         const i = campanas.findIndex(c => c.id === n.id);
@@ -77,8 +75,8 @@ function _campSuscribir() {
         for (const k in campClientes) campClientes[k] = campClientes[k].filter(r => r.id !== o.id);
       } else {
         const lista = (campClientes[n.campana_id] ||= []);
-        const i = lista.findIndex(r => r.id === n.id);
-        if (i !== -1) lista[i] = n; else lista.push(n);
+        const i = lista.findIndex(r => r.cliente_id === n.cliente_id);   // por cliente: la fila optimista aún puede no tener id
+        if (i !== -1) Object.assign(lista[i], n); else lista.push(n);
       }
       _campRefrescar();
     })
@@ -103,7 +101,13 @@ async function _campRecargarClientes(campanaId) {
 }
 
 // Redibuja lo que esté a la vista (lista o detalle) + el Panel general
+let _campTimer = null;
 function _campRefrescar() {
+  // Junta ráfagas de eventos de realtime en un solo redibujado
+  clearTimeout(_campTimer);
+  _campTimer = setTimeout(_campRefrescarYa, 250);
+}
+function _campRefrescarYa() {
   const pag = document.getElementById('campanas');
   if (pag && pag.classList.contains('active')) renderCampanas();
   if (typeof renderSaludoPanel === 'function') renderSaludoPanel();
@@ -113,9 +117,17 @@ function _campRefrescar() {
 
 // Avance de una campaña. Completo = hecho o no aplica.
 function campProgreso(id) {
-  const filas = campClientes[id] || [];
-  const c = { total: filas.length, hecho: 0, pendiente: 0, no_aplica: 0, problema: 0 };
-  filas.forEach(r => { c[r.estado] = (c[r.estado] || 0) + 1; });
+  // Sin fila para un cliente = pendiente (las filas se crean solo al marcar)
+  const todos = (typeof clientes !== 'undefined' ? clientes : []);
+  const ids = new Set(todos.map(c => c.id));
+  const c = { total: todos.length, hecho: 0, pendiente: 0, no_aplica: 0, problema: 0 };
+  (campClientes[id] || []).forEach(r => {
+    if (!ids.has(r.cliente_id)) return;
+    if (r.estado === 'hecho') c.hecho++;
+    else if (r.estado === 'no_aplica') c.no_aplica++;
+    else if (r.estado === 'problema') c.problema++;
+  });
+  c.pendiente = c.total - c.hecho - c.no_aplica - c.problema;
   c.completos = c.hecho + c.no_aplica;
   c.pct = c.total ? Math.round(c.completos * 100 / c.total) : 0;
   return c;
@@ -194,9 +206,10 @@ function _campDetalleHtml(c) {
   const q = _campFiltros.q.trim().toLowerCase();
   const areas = [...new Set((typeof clientes !== 'undefined' ? clientes : []).map(x => x.area).filter(Boolean))].sort();
   const asesores = [...new Set((typeof clientes !== 'undefined' ? clientes : []).map(x => x.asesor).filter(Boolean))].sort();
-  const filas = (campClientes[c.id] || []).map(r => {
-    const cl = (typeof clientes !== 'undefined' ? clientes : []).find(x => x.id === r.cliente_id);
-    return { r, cl, nombre: cl ? cl.nombre : '(cliente eliminado)' };
+  const mapaFilas = new Map((campClientes[c.id] || []).map(r => [r.cliente_id, r]));
+  const filas = (typeof clientes !== 'undefined' ? clientes : []).map(cl => {
+    const r = mapaFilas.get(cl.id) || { id: null, cliente_id: cl.id, estado: 'pendiente', nota: null, hecho_por: null, hecho_at: null };
+    return { r, cl, nombre: cl.nombre };
   }).filter(x =>
     (!q || x.nombre.toLowerCase().includes(q))
     && (!_campFiltros.estado || x.r.estado === _campFiltros.estado)
@@ -211,17 +224,17 @@ function _campDetalleHtml(c) {
   const tbody = filas.map(({ r, cl, nombre }) => {
     const marca = { hecho: '✓', no_aplica: '—', problema: '!', pendiente: '' }[r.estado];
     const quien = r.hecho_por ? `${_campEsc(r.hecho_por)}${r.hecho_at ? ' · ' + _campCuando(r.hecho_at) : ''}` : '—';
-    const editando = _campNotaAbierta === r.id;
+    const editando = _campNotaAbierta === r.cliente_id;
     return `<tr class="camp-fila">
-      <td><div class="camp-chk camp-chk--${r.estado}" onclick="campTildar('${r.id}')" title="Tildar / destildar">${marca}</div></td>
+      <td><div class="camp-chk camp-chk--${r.estado}" onclick="campTildar('${r.cliente_id}')" title="Tildar / destildar">${marca}</div></td>
       <td>${_campEsc(nombre)}</td>
       <td class="camp-mut">${_campEsc(cl && cl.area ? cl.area : '—')}</td>
       <td class="camp-mut">${_campEsc(cl && cl.asesor ? cl.asesor : '—')}</td>
-      <td><span class="camp-est camp-est--${r.estado}" onclick="campCiclar('${r.id}')" title="Cambiar estado">${CAMP_EST[r.estado]}</span></td>
+      <td><span class="camp-est camp-est--${r.estado}" onclick="campCiclar('${r.cliente_id}')" title="Cambiar estado">${CAMP_EST[r.estado]}</span></td>
       <td class="camp-quien">${quien}</td>
       <td>${editando
-        ? `<input class="camp-nota-in" id="camp-nota-${r.id}" value="${_campEsc(r.nota || '')}" maxlength="300" onkeydown="if(event.key==='Enter')campGuardarNota('${r.id}');if(event.key==='Escape')campNota(null)" onblur="campGuardarNota('${r.id}')">`
-        : `<button class="camp-nota" onclick="campNota('${r.id}')">${r.nota ? '📝 ' + _campEsc(r.nota) : '+ Agregar nota'}</button>`}</td>
+        ? `<input class="camp-nota-in" id="camp-nota-${r.cliente_id}" value="${_campEsc(r.nota || '')}" maxlength="300" onkeydown="if(event.key==='Enter')campGuardarNota('${r.cliente_id}');if(event.key==='Escape')campNota(null)" onblur="campGuardarNota('${r.cliente_id}')">`
+        : `<button class="camp-nota" onclick="campNota('${r.cliente_id}')">${r.nota ? '📝 ' + _campEsc(r.nota) : '+ Agregar nota'}</button>`}</td>
     </tr>`;
   }).join('');
 
@@ -286,7 +299,7 @@ function _campDetalleHtml(c) {
       <thead><tr><th style="width:44px"></th><th>Cliente</th><th>Área</th><th>Asesor</th><th>Estado</th><th>Hecho por</th><th>Nota</th></tr></thead>
       <tbody>${tbody || '<tr><td colspan="7" class="camp-vacio">No hay clientes con esos filtros.</td></tr>'}</tbody>
     </table>
-    <div class="camp-mut" style="padding:12px 4px 0">Mostrando ${filas.length} de ${(campClientes[c.id] || []).length} clientes</div>
+    <div class="camp-mut" style="padding:12px 4px 0">Mostrando ${filas.length} de ${p.total} clientes</div>
   </div>`;
 }
 
@@ -339,51 +352,64 @@ function abrirSeccionCampanas(id) {
 
 // ────────── Cambios de estado por cliente ──────────
 
-async function _campSetEstado(rowId, estado) {
-  const fila = Object.values(campClientes).flat().find(r => r.id === rowId);
-  if (!fila) return;
-  const cambios = estado === 'pendiente'
-    ? { estado, hecho_por: null, hecho_at: null }
-    : { estado, hecho_por: currentMember ? currentMember.nombre : null, hecho_at: new Date().toISOString() };
+// Fila (campana_clientes) de un cliente en la campaña abierta; null si todavía no se marcó
+function _campFila(clienteId) {
+  return (campClientes[_campAbierta] || []).find(r => r.cliente_id === clienteId) || null;
+}
+
+// Guarda un cambio: crea la fila la primera vez (upsert) y la actualiza después
+async function _campGuardarFila(clienteId, cambios) {
+  const cid = _campAbierta;
+  const lista = (campClientes[cid] ||= []);
+  const previa = _campFila(clienteId);
+  const copia = previa ? { ...previa } : null;
   // Actualización optimista para que se sienta instantáneo
-  const previo = { ...fila };
+  const fila = previa || { id: null, campana_id: cid, cliente_id: clienteId, estado: 'pendiente', nota: null, hecho_por: null, hecho_at: null };
   Object.assign(fila, cambios);
+  if (!previa) lista.push(fila);
   renderCampanas();
   try {
-    await dbUpdate('campana_clientes', rowId, cambios);
+    const { data, error } = await sb().from('campana_clientes')
+      .upsert({ campana_id: cid, cliente_id: clienteId, ...cambios }, { onConflict: 'campana_id,cliente_id' })
+      .select().single();
+    if (error) throw error;
+    Object.assign(fila, data);
   } catch (e) {
-    Object.assign(fila, previo); renderCampanas();
+    if (copia) Object.assign(fila, copia); else campClientes[cid] = lista.filter(r => r !== fila);
+    renderCampanas();
     toastError('No se pudo guardar el cambio. Probá de nuevo.');
   }
 }
 
-function campTildar(rowId) {
-  const fila = Object.values(campClientes).flat().find(r => r.id === rowId);
-  if (!fila) return;
-  _campSetEstado(rowId, fila.estado === 'hecho' ? 'pendiente' : 'hecho');
+function _campSetEstado(clienteId, estado) {
+  const cambios = estado === 'pendiente'
+    ? { estado, hecho_por: null, hecho_at: null }
+    : { estado, hecho_por: currentMember ? currentMember.nombre : null, hecho_at: new Date().toISOString() };
+  return _campGuardarFila(clienteId, cambios);
 }
 
-function campCiclar(rowId) {
-  const fila = Object.values(campClientes).flat().find(r => r.id === rowId);
-  if (!fila) return;
-  _campSetEstado(rowId, CAMP_CICLO[(CAMP_CICLO.indexOf(fila.estado) + 1) % CAMP_CICLO.length]);
+function campTildar(clienteId) {
+  const f = _campFila(clienteId);
+  _campSetEstado(clienteId, f && f.estado === 'hecho' ? 'pendiente' : 'hecho');
 }
 
-function campNota(rowId) { _campNotaAbierta = rowId; renderCampanas(); }
+function campCiclar(clienteId) {
+  const f = _campFila(clienteId);
+  const act = f ? f.estado : 'pendiente';
+  _campSetEstado(clienteId, CAMP_CICLO[(CAMP_CICLO.indexOf(act) + 1) % CAMP_CICLO.length]);
+}
 
-async function campGuardarNota(rowId) {
-  if (_campNotaAbierta !== rowId) return;
-  const el = document.getElementById('camp-nota-' + rowId);
+function campNota(clienteId) { _campNotaAbierta = clienteId; renderCampanas(); }
+
+async function campGuardarNota(clienteId) {
+  if (_campNotaAbierta !== clienteId) return;
+  const el = document.getElementById('camp-nota-' + clienteId);
   _campNotaAbierta = null;
   if (!el) { renderCampanas(); return; }
   const nota = el.value.trim() || null;
-  const fila = Object.values(campClientes).flat().find(r => r.id === rowId);
-  if (fila && (fila.nota || null) !== nota) {
-    fila.nota = nota;
-    try { await dbUpdate('campana_clientes', rowId, { nota }); }
-    catch (e) { toastError('No se pudo guardar la nota.'); }
-  }
-  renderCampanas();
+  const f = _campFila(clienteId);
+  if ((f ? f.nota : null) !== nota) await _campGuardarFila(clienteId, { nota });
+  else renderCampanas();
 }
 
 // ────────── Acciones de la campaña ──────────
@@ -515,7 +541,6 @@ async function campGuardarForm() {
       });
       (campArchivos[row.id] ||= []).push(Array.isArray(ins) ? ins[0] : ins);
     }
-    await _campRecargarClientes(row.id);   // los sumó el trigger de la base
     campCerrarForm();
     _campTab = 'activa';
     campAbrir(row.id);

@@ -22,7 +22,8 @@
     if (Date.now() - u < LIMITE_MS) return;
     const c = cliente();
     if (!c || !c.auth) return;
-    const { data } = await c.auth.getSession();
+    let data = null;
+    try { ({ data } = await c.auth.getSession()); } catch (e) { return; }
     if (!data || !data.session) { marcar(); return; } // no hay sesión abierta
     cerrando = true;
     try { sessionStorage.setItem('login-aviso', 'Tu sesión se cerró por inactividad. Ingresá de nuevo.'); } catch (e) {}
@@ -31,8 +32,12 @@
     window.location.reload();
   }
 
-  // Arranque: si la sesión es vieja (ej. de ayer) se cierra antes de entrar
-  revisar().then(() => { if (!cerrando && !ultima()) marcar(); });
+  // Arranque: NO se toca la sesión mientras la app se está iniciando (evita chocar con el login).
+  // La primera revisión corre cuando la app ya terminó de cargar ('app-ready' en Gestión, 'portal-ready' si existe)
+  // o, como respaldo, a los 15 segundos.
+  if (!ultima()) marcar();
+  window.addEventListener('app-ready', () => setTimeout(revisar, 1500));
+  setTimeout(revisar, 15000);
 
   // Actividad del usuario (se limita a 1 escritura por minuto)
   let ult = 0;

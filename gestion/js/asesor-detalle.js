@@ -93,6 +93,7 @@ function renderDetalleAsesor() {
   const page = document.getElementById('asesor-detalle');
   page.innerHTML = `
     ${_renderAsesorHeader(nombre)}
+    ${_renderAsesorAusencias(nombre)}
     ${_renderAsesorStats(nombre, consultasCli, consultasInt)}
     ${_renderAsesorChart()}
     ${_renderAsesorTipoStats(nombre, consultasCli, consultasInt)}
@@ -165,6 +166,7 @@ function _renderAsesorHeader(nombre) {
         <div class="detalle-header__info">
           <div class="detalle-header__nombre">${_escAsesor(nombre)}</div>
           <div style="font-size:calc(12px*var(--fs,1));color:var(--text3);margin-top:3px">Asesor del equipo Salario</div>
+          <div id="asesor-email" style="font-size:calc(12px*var(--fs,1));color:var(--text3);margin-top:2px">${_escAsesor(_asesorEmail(nombre) || '')}</div>
         </div>
       </div>
     </div>
@@ -723,4 +725,77 @@ function _escAsesor(str) {
   return String(str)
     .replace(/&/g, '&amp;').replace(/</g, '&lt;')
     .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+
+// ── Email de ingreso (team_members) ───────────────────────────────────────────
+// Se carga una sola vez y, cuando llega, completa el dato en pantalla.
+let _asesorEmails = null;   // { nombre: email }
+function _asesorEmail(nombre) {
+  if (_asesorEmails) return _asesorEmails[nombre] || '';
+  if (!window._asesorEmailsCargando) {
+    window._asesorEmailsCargando = true;
+    sb().from('team_members').select('nombre,email').then(({ data }) => {
+      _asesorEmails = {};
+      (data || []).forEach(m => { _asesorEmails[m.nombre] = m.email; });
+      const el = document.getElementById('asesor-email');
+      if (el && typeof _detalleAsesorNombre !== 'undefined') el.textContent = _asesorEmails[_detalleAsesorNombre] || '';
+    }).catch(() => { window._asesorEmailsCargando = false; });
+  }
+  return '';
+}
+
+// ── Vacaciones y ausencias (historial guardado en equipo_ausencias) ────────────
+// Nada se borra solo: lo que ya pasó queda como "Ya tomadas".
+function _asesorDiasAus(a) {
+  const d = new Date(a.fecha_desde + 'T00:00:00'), h = new Date(a.fecha_hasta + 'T00:00:00');
+  return Math.round((h - d) / 86400000) + 1;
+}
+function _asesorFechaAus(iso) {
+  const [y, m, d] = iso.split('-');
+  return `${d}/${m}/${y}`;
+}
+
+function _renderAsesorAusencias(nombre) {
+  const lista = (typeof ausencias !== 'undefined' ? ausencias : []).filter(a => a.miembro_nombre === nombre);
+  const tipos = (typeof AUS_TIPOS !== 'undefined') ? AUS_TIPOS : {};
+  const hoy = new Date(); hoy.setHours(0, 0, 0, 0);
+  const iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  const hoyIso = iso(hoy);
+  const estado = a => a.fecha_hasta < hoyIso ? 'pasada' : (a.fecha_desde <= hoyIso ? 'curso' : 'proxima');
+
+  // Resumen de vacaciones por año
+  const porAnio = {};
+  lista.filter(a => a.tipo === 'vacaciones').forEach(a => {
+    const y = a.fecha_desde.slice(0, 4);
+    porAnio[y] = (porAnio[y] || 0) + _asesorDiasAus(a);
+  });
+  const anios = Object.keys(porAnio).sort().reverse();
+  const resumen = anios.length
+    ? anios.map(y => `<span style="margin-right:14px"><b style="color:var(--text)">${porAnio[y]} día${porAnio[y] === 1 ? '' : 's'}</b> de vacaciones en ${y}</span>`).join('')
+    : 'Todavía no hay vacaciones cargadas.';
+
+  const orden = [...lista].sort((a, b) => b.fecha_desde.localeCompare(a.fecha_desde));
+  const chip = { pasada: ['Ya tomadas', 'var(--text3)'], curso: ['En curso', '#2fa56f'], proxima: ['Próximas', '#E85002'] };
+  const filas = orden.map(a => {
+    const tp = tipos[a.tipo] || { label: a.tipo, ico: '📅' }, st = estado(a), n = _asesorDiasAus(a);
+    const mismo = a.fecha_desde === a.fecha_hasta;
+    return `<div style="display:flex;align-items:center;gap:12px;padding:9px 0;border-top:1px solid var(--border)">
+      <span style="font-size:calc(16px*var(--fs,1))">${tp.ico || '📅'}</span>
+      <div style="flex:1;min-width:0">
+        <div style="font-size:calc(13px*var(--fs,1));font-weight:500;color:var(--text)">${_escAsesor(tp.label)} · ${mismo ? _asesorFechaAus(a.fecha_desde) : _asesorFechaAus(a.fecha_desde) + ' al ' + _asesorFechaAus(a.fecha_hasta)}</div>
+        ${a.nota ? `<div style="font-size:calc(11.5px*var(--fs,1));color:var(--text3)">${_escAsesor(a.nota)}</div>` : ''}
+      </div>
+      <span style="font-size:calc(12px*var(--fs,1));color:var(--text3)">${n} día${n === 1 ? '' : 's'}</span>
+      <span style="font-size:calc(11px*var(--fs,1));font-weight:600;color:${chip[st][1]};min-width:74px;text-align:right">${chip[st][0]}</span>
+    </div>`;
+  }).join('');
+
+  return `
+    <div class="card" style="padding:18px 24px;margin-bottom:16px">
+      <div class="card-title" style="margin-bottom:4px">🏖️ Vacaciones y ausencias</div>
+      <div style="font-size:calc(12.5px*var(--fs,1));color:var(--text3);margin-bottom:8px">${resumen}</div>
+      ${filas || '<div style="font-size:calc(13px*var(--fs,1));color:var(--text3);padding:6px 0">Sin ausencias registradas.</div>'}
+      <div style="font-size:calc(11.5px*var(--fs,1));color:var(--text3);margin-top:10px">Se cargan desde Equipo → Ausencias. Lo que ya pasó queda guardado acá como historial.</div>
+    </div>`;
 }
