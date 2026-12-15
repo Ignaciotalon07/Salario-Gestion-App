@@ -19,7 +19,7 @@
     <!-- Rediseño (capa que se carga después y pisa estilos; se activa con la clase "rd" en <html>) -->
     <link rel="stylesheet" href="gestion/css/login.css?v=20261214e" />
     <link rel="stylesheet" href="gestion/css/rediseno.css?v=20261216d" />
-    <link rel="stylesheet" href="gestion/css/campanas.css?v=3" />
+    <link rel="stylesheet" href="gestion/css/campanas.css?v=5" />
 
     <!-- Chart.js -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
@@ -1789,6 +1789,28 @@
   </div>
 </div>
 
+<div id="modal-reporte-proy" class="kb-modal-overlay" style="display:none" onclick="if(event.target===this)cerrarModalReporteProy()">
+  <div class="kb-modal" style="max-width:520px;width:94%">
+    <div style="display:flex;align-items:center;justify-content:space-between;padding:20px 24px 16px;border-bottom:1px solid var(--border)">
+      <div style="font-size:calc(16px*var(--fs,1));font-weight:600">Reporte — <span id="rproy-nombre"></span></div>
+      <button class="kb-modal-close" onclick="cerrarModalReporteProy()" style="font-size:calc(18px*var(--fs,1))">✕</button>
+    </div>
+    <div style="padding:20px 24px 24px;display:flex;flex-direction:column;gap:16px">
+      <div style="font-size:calc(12.5px*var(--fs,1));color:var(--text3);line-height:1.5">
+        Se genera un PDF con el objetivo del proyecto, sus fechas, cómo venimos (avance y estado), lo completado, lo que sigue, los atrasos y el diagrama de Gantt. Podés sumar una nota opcional al final.
+      </div>
+      <div class="form-group">
+        <label class="fl">Notas adicionales (opcional)</label>
+        <textarea id="rproy-notas" class="form-input" rows="4" placeholder="Ej: estamos esperando que el cliente nos pase los datos para seguir..."></textarea>
+      </div>
+      <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:4px">
+        <button class="btn-secondary" onclick="cerrarModalReporteProy()">Cancelar</button>
+        <button class="btn-primary" id="rproy-btn-generar" onclick="generarReporteProyPDF()">Descargar PDF</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <!-- ── Modal Reporte PDF de Consultas ── -->
 <div id="modal-reporte-cp" class="kb-modal-overlay" style="display:none" onclick="if(event.target===this)cerrarModalReporteCp()">
   <div class="kb-modal crp-modal">
@@ -2400,7 +2422,7 @@
     <script src="gestion/js/salario-historial.js?v=20261209c"></script>
     <script src="gestion/js/salario-historico.js?v=20261209c"></script>
     <script src="gestion/js/conexiones.js?v=20261209c"></script>
-    <script src="gestion/js/cliente-documentos.js?v=20261209c"></script>
+    <script src="gestion/js/cliente-documentos.js?v=20261215a"></script>
     <script src="compartido/portal-listas.js?v=1"></script>
     <script src="gestion/js/cliente-info.js?v=20261209c"></script>
     <script src="gestion/js/cliente-reunion.js?v=20261209c"></script>
@@ -2409,7 +2431,8 @@
     <script src="gestion/js/cliente-relevamiento.js?v=20261209c"></script>
     <script src="gestion/js/implementacion-disponibilidad.js?v=20261209c"></script>
     <script src="gestion/js/disponibilidad-reporte.js?v=20261209c"></script>
-    <script src="gestion/js/proyectos.js?v=20261209c"></script>
+    <script src="gestion/js/proyectos.js?v=20261215b"></script>
+    <script src="gestion/js/reporte-proyecto.js?v=1"></script>
     <script src="gestion/js/proyecto-documentos.js?v=20261209c"></script>
     <script src="gestion/js/equipo-ausencias.js?v=20261209c"></script>
     <script src="gestion/js/asesor-detalle.js?v=20261210a"></script>

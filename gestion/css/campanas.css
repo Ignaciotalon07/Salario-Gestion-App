@@ -152,3 +152,16 @@ html.rd.cf-sb-abierta #app-root .sidebar .nav-badge {
 /* Cartelito informativo ámbar del formulario */
 #camp-form-overlay .camp-info { background: rgba(245,158,11,.1); border: .5px solid rgba(245,158,11,.35); border-radius: 14px; padding: 11px 16px; font-size: calc(12.5px*var(--fs,1)); line-height: 1.55; color: #ecc98a; }
 #camp-form-overlay .camp-info::before { content: "💡"; margin-right: 8px; font-size: calc(13px*var(--fs,1)); }
+
+/* Botón "Generar reporte" del detalle de un proyecto */
+.proy-det .proy-btn-reporte { margin: 10px 0 0; align-self: flex-start; }
+
+/* "Generar reporte" arriba a la derecha, en la fila de pestañas del proyecto */
+.proy-tabs { display: flex; align-items: center; }
+.proy-tabs .proy-tabs__reporte {
+  margin-left: auto; display: inline-flex; align-items: center; gap: 7px; height: 36px; padding: 0 16px;
+  border-radius: 99px; cursor: pointer; font-family: inherit; font-size: calc(13px*var(--fs,1)); font-weight: 500;
+  background: transparent; color: var(--rd-text, var(--text)); border: .5px solid var(--rd-border, var(--border));
+  transition: border-color .2s, color .2s;
+}
+.proy-tabs .proy-tabs__reporte:hover { border-color: var(--rd-accent); color: var(--rd-accent); }

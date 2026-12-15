@@ -135,6 +135,7 @@ const DOCS_CATS = {
   asientos:    { label: 'Asientos contables',    ico: '🧾', tag: 'Asientos' },
   bancos:      { label: 'Bancos',                ico: '🏦', tag: 'Bancos' },
   ganancias:   { label: 'Ganancias',             ico: '📑', tag: 'Ganancias' },
+  detalle_config: { label: 'Detalle de configuración', ico: '⚙️', tag: 'Detalle de configuración' },
   otro:        { label: 'Otro documento',        ico: '📁', tag: '' },
 };
 
@@ -152,6 +153,7 @@ const DOCS_TIPOS = {
   asientos:    { label: '🧾 Asientos' },
   bancos:      { label: '🏦 Bancos' },
   ganancias:   { label: '📑 Ganancias' },
+  detalle_config: { label: '⚙️ Detalle de configuración' },
   pdf:    { label: '📄 PDF' },
   excel:  { label: '📊 Excel' },
   word:   { label: '📝 Word' },

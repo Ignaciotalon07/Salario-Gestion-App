@@ -422,6 +422,7 @@ function _renderProyDetalle(p) {
           <button class="${window._proyVista === 'lista' ? 'on' : ''}" onclick="setProyVista('lista')">Tareas <span>${k.total}</span></button>
           <button class="${window._proyVista === 'gantt' ? 'on' : ''}" onclick="setProyVista('gantt')">Gantt</button>
           <button class="${window._proyVista === 'docs' ? 'on' : ''}" onclick="setProyVista('docs')">Documentos <span>${typeof pdocCantidad === 'function' ? pdocCantidad(p.id) : 0}</span></button>
+          <button class="proy-tabs__reporte" onclick="abrirModalReporteProy('${p.id}')"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3v4a1 1 0 0 0 1 1h4"/><path d="M17 21h-10a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2h7l5 5v11a2 2 0 0 1 -2 2z"/><path d="M9 9h1"/><path d="M9 13h6"/><path d="M9 17h6"/></svg>Generar reporte</button>
         </div>
         ${window._proyVista === 'docs' ? `<div class="proy-tareas-head">
           <div class="proy-tareas-tit">Documentos del proyecto</div>

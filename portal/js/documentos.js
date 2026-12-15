@@ -4,12 +4,12 @@
 // "Tus archivos": lo que subió él mismo, agrupado por tipo. Puede ver y quitar solo lo suyo.
 const TIPOS_DOC = [
   ['logo', 'Logos'], ['firma', 'Firmas'], ['sello', 'Sellos'], ['liquidacion', 'PDF de liquidaciones'], ['control', 'Excel de control'],
-  ['formulas', 'Excel de fórmulas'], ['empleados', 'Planilla de empleados'], ['explicativo', 'Documentos explicativos'], ['plan_cuentas', 'Plan de cuentas'], ['asientos', 'Asientos contables'], ['bancos', 'Bancos'], ['ganancias', 'Ganancias'], ['pdf', 'PDF'], ['excel', 'Excel'], ['word', 'Word'],
+  ['formulas', 'Excel de fórmulas'], ['empleados', 'Planilla de empleados'], ['explicativo', 'Documentos explicativos'], ['plan_cuentas', 'Plan de cuentas'], ['asientos', 'Asientos contables'], ['bancos', 'Bancos'], ['ganancias', 'Ganancias'], ['detalle_config', 'Detalle de configuración'], ['pdf', 'PDF'], ['excel', 'Excel'], ['word', 'Word'],
   ['imagen', 'Imágenes'], ['link', 'Links'], ['otro', 'Otros']
 ];
 function tipoDoc(d) {
   if (d.url) return 'link';
-  if (['logo', 'firma', 'sello', 'liquidacion', 'control', 'formulas', 'empleados', 'explicativo', 'plan_cuentas', 'asientos', 'bancos', 'ganancias'].includes(d.categoria)) return d.categoria;
+  if (['logo', 'firma', 'sello', 'liquidacion', 'control', 'formulas', 'empleados', 'explicativo', 'plan_cuentas', 'asientos', 'bancos', 'ganancias', 'detalle_config'].includes(d.categoria)) return d.categoria;
   const ext = String(d.nombre || '').split('.').pop().toLowerCase();
   if (ext === 'pdf') return 'pdf';
   if (['xlsx', 'xls', 'xlsm', 'csv'].includes(ext)) return 'excel';
