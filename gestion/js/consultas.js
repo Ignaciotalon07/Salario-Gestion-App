@@ -53,6 +53,7 @@ function actualizarHintTiempo() {
   const hint = document.getElementById('r-tiempo-hint');
   if (!inp || !hint) return;
   const v = parseFloat(inp.value);
+  if (typeof variosResumen === 'function') variosResumen();
   if (!v || isNaN(v) || v <= 0 || typeof hhmmAMinutos !== 'function') { hint.textContent = ''; return; }
   hint.textContent = '= ' + fmtMinutos(hhmmAMinutos(v));
 }
@@ -211,6 +212,7 @@ function onTipoConsultaChange() {
   };
 
   // Categoría/subtema estándar ↔ subtema libre de programación
+  show('r-varios-wrap',    !esProg);
   show('r-row-cat',        !esProg && !esImpl);
   show('r-row-prog-sub',   esProg);
 
@@ -585,10 +587,24 @@ function renderSolucionElegida() {
 
 // ────────── Guardar consulta ──────────
 
+// Evita guardar dos veces si se toca el botón de nuevo mientras todavía está guardando
+function _consultaBloquearBotones(bloquear) {
+  window._guardandoConsulta = bloquear;
+  document.querySelectorAll('#modal-consulta .mc-actions button')
+    .forEach(b => {
+      b.disabled = bloquear; b.style.opacity = bloquear ? '.55' : '';
+      if (b.classList.contains('btn-primary')) {
+        if (bloquear) { b.dataset.txt = b.textContent; b.textContent = 'Guardando...'; }
+        else if (b.dataset.txt) { b.textContent = b.dataset.txt; delete b.dataset.txt; }
+      }
+    });
+}
+
 async function guardarConsulta(mantenerAbierto = false) {
+  if (window._guardandoConsulta) return;   // ya hay un guardado en curso
   // El select oculto puede perder su valor si Realtime reconstruye las opciones;
   // usar el campo de búsqueda visible como fallback.
-  const cliente    = (document.getElementById('r-cliente') || {}).value
+  let cliente      = (document.getElementById('r-cliente') || {}).value
                   || ((document.getElementById('r-cliente-search') || {}).value || '').trim();
 
   // Categoría y subtema: se calculan más abajo según el tipo de consulta
@@ -608,6 +624,18 @@ async function guardarConsulta(mantenerAbierto = false) {
   const contacto      = ((document.getElementById('r-contacto') || {}).value || '').trim() || null;
   const esProg        = tipoConsulta === 'programacion';
   const esImpl        = tipoConsulta === 'implementacion';
+
+  // ── Varios clientes: el mismo trabajo hecho a varios; el tiempo total se divide entre ellos ──
+  const modoVarios = typeof variosActivo === 'function' && variosActivo() && !esProg && !window._borradorActivoId;
+  const destinos   = modoVarios ? variosLista() : [];
+  if (modoVarios) {
+    if (destinos.length < 2) { alert('Elegí al menos 2 clientes (o desmarcá "Se lo hice a varios clientes").'); return; }
+    if (!tiempo || isNaN(tiempo) || tiempo <= 0) {
+      alert('Ingresá el tiempo total de trabajo: se divide entre los clientes elegidos.');
+      const ti = document.getElementById('r-tiempo'); if (ti) ti.focus(); return;
+    }
+    cliente = destinos[0];   // para que pasen las validaciones comunes
+  }
 
   // ── Para programación: leer campos específicos ──
   let cat, subtema;
@@ -656,7 +684,7 @@ async function guardarConsulta(mantenerAbierto = false) {
     if (consultaSolucionId) {
       // Solución elegida de la base → sumar uso
       if (typeof incrementarUsoSolucion === 'function') {
-        try { await incrementarUsoSolucion(consultaSolucionId); }
+        try { for (let n = 0; n < Math.max(1, destinos.length); n++) await incrementarUsoSolucion(consultaSolucionId); }
         catch (e) { console.warn('No se pudo sumar uso a la solución', e); }
       }
     } else if (solucion) {
@@ -672,7 +700,7 @@ async function guardarConsulta(mantenerAbierto = false) {
         try {
           const inserted = await dbInsert('soluciones', {
             titulo: tituloSolucion, cat, sub: subtema,
-            pasos, material: 'Sin material', aplica: 'Todos', autor, usos: 1
+            pasos, material: 'Sin material', aplica: 'Todos', autor, usos: Math.max(1, destinos.length)
           });
           nuevaSolucionId = inserted.id;
         } catch (e) {
@@ -693,48 +721,68 @@ async function guardarConsulta(mantenerAbierto = false) {
 
   // ── Persistencia en Supabase ──
   const asesor = (typeof currentMember !== 'undefined' && currentMember) ? currentMember.nombre : 'Equipo';
-  const clienteObj = (typeof clientes !== 'undefined') ? clientes.find(c => c.nombre === cliente) : null;
+  let clienteObj = (typeof clientes !== 'undefined') ? clientes.find(c => c.nombre === cliente) : null;
 
   // Si se está registrando desde "Por registrar", el modal siempre se cierra al guardar
   const veniaDeBorrador = !!window._borradorActivoId;
   if (veniaDeBorrador) mantenerAbierto = false;
 
+  _consultaBloquearBotones(true);
   try {
-    const consultaGuardada = await dbInsert('consultas', {
-      cliente_id:        clienteObj ? clienteObj.id : null,
-      cliente_nombre:    cliente,
-      asesor,
-      categoria:         cat,
-      subtema,
-      repetida:          (esProg || esImpl) ? false : repetida === 'si',
-      descripcion:       esProg && progRealizada
-                           ? (desc ? desc + '\n\n✅ Programado: ' + progRealizada : '✅ Programado: ' + progRealizada)
-                           : (desc || null),
-      // Para programación: no usa base de soluciones
-      solucion_id:       esProg ? null : (consultaSolucionId || nuevaSolucionId || null),
-      tiempo_resolucion: (tiempoFinal && !isNaN(tiempoFinal) && tiempoFinal > 0) ? tiempoFinal : null,
-      material:          esProg ? null : (material !== 'ninguno' ? material : null),
-      conexion_remota:   esProg ? false : (remota === 'si' ? true : false),
-      tipo_consulta:     tipoConsulta,
-      contacto:          esImpl ? null : contacto
+    // Tiempo por cliente: total en minutos ÷ cantidad de clientes, redondeado al minuto (se guarda como HH.MM)
+    const tiempoCli = modoVarios
+      ? minutosAHHMM(Math.max(1, Math.round(hhmmAMinutos(tiempo) / destinos.length)))
+      : tiempoFinal;
+    const nombresDestino = modoVarios ? destinos : [cliente];
+    const filas = nombresDestino.map(nombreCli => {
+      const cObj = (typeof clientes !== 'undefined') ? clientes.find(c => c.nombre === nombreCli) : null;
+      return {
+        cliente_id:        cObj ? cObj.id : null,
+        cliente_nombre:    nombreCli,
+        asesor,
+        categoria:         cat,
+        subtema,
+        repetida:          (esProg || esImpl) ? false : repetida === 'si',
+        descripcion:       esProg && progRealizada
+                             ? (desc ? desc + '\n\n✅ Programado: ' + progRealizada : '✅ Programado: ' + progRealizada)
+                             : (desc || null),
+        // Para programación: no usa base de soluciones
+        solucion_id:       esProg ? null : (consultaSolucionId || nuevaSolucionId || null),
+        tiempo_resolucion: (tiempoCli && !isNaN(tiempoCli) && tiempoCli > 0) ? tiempoCli : null,
+        material:          esProg ? null : (material !== 'ninguno' ? material : null),
+        conexion_remota:   esProg ? false : (remota === 'si' ? true : false),
+        tipo_consulta:     tipoConsulta,
+        contacto:          esImpl ? null : contacto
+      };
     });
-
-    consultas.unshift({
-      id:           '_temp_' + Date.now(),
-      cliente,
-      asesor,
-      categoria:    cat,
-      subtema,
-      repetida:     esProg ? 'no' : (repetida === 'si' ? 'si' : 'no'),
-      descripcion:  desc || null,
-      solucionId:   esProg ? null : (consultaSolucionId || nuevaSolucionId || null),
-      tiempo:       (tiempoFinal && !isNaN(tiempoFinal) && tiempoFinal > 0) ? tiempoFinal : null,
-      material:     esProg ? null : (material !== 'ninguno' ? material : null),
-      remota:       esProg ? false : remota === 'si',
-      tipoConsulta: tipoConsulta,
-      contacto,
-      timestamp:    new Date().toISOString()
+    // Un solo pedido a la base para todos los clientes (más rápido y todo o nada: no quedan cargas a medias)
+    let consultaGuardada = null;
+    if (filas.length === 1) {
+      consultaGuardada = await dbInsert('consultas', filas[0]);
+    } else {
+      const { data: insertadas, error: errIns } = await sb().from('consultas').insert(filas).select();
+      if (errIns) throw errIns;
+      consultaGuardada = (insertadas && insertadas[0]) || null;
+    }
+    nombresDestino.forEach(nombreCli => {
+      consultas.unshift({
+        id:           '_temp_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        cliente:      nombreCli,
+        asesor,
+        categoria:    cat,
+        subtema,
+        repetida:     esProg ? 'no' : (repetida === 'si' ? 'si' : 'no'),
+        descripcion:  desc || null,
+        solucionId:   esProg ? null : (consultaSolucionId || nuevaSolucionId || null),
+        tiempo:       (tiempoCli && !isNaN(tiempoCli) && tiempoCli > 0) ? tiempoCli : null,
+        material:     esProg ? null : (material !== 'ninguno' ? material : null),
+        remota:       esProg ? false : remota === 'si',
+        tipoConsulta: tipoConsulta,
+        contacto,
+        timestamp:    new Date().toISOString()
+      });
     });
+    clienteObj = (typeof clientes !== 'undefined') ? clientes.find(c => c.nombre === cliente) : null;
 
     // Si venía de un borrador de Whaticket: marcarlo como registrado
     if (veniaDeBorrador && typeof borradorMarcarRegistrado === 'function') {
@@ -759,14 +807,18 @@ async function guardarConsulta(mantenerAbierto = false) {
 
     if (typeof refreshPanelMetrics === 'function') refreshPanelMetrics();
     // Recalcular adopción, autonomía y score del cliente con la nueva consulta incluida
-    await recalcularAdopcionCliente(cliente);
-    await recalcularAutonomiaCliente(cliente);
-    await recalcularScoreCliente(cliente);
+    await Promise.all((modoVarios ? destinos : [cliente]).map(async nombreCli => {
+      await recalcularAdopcionCliente(nombreCli);
+      await recalcularAutonomiaCliente(nombreCli);
+      await recalcularScoreCliente(nombreCli);
+    }));
   } catch (e) {
     console.error('Error guardando consulta', e);
+    _consultaBloquearBotones(false);
     alert('No se pudo guardar la consulta: ' + e.message);
     return;
   }
+  _consultaBloquearBotones(false);
 
   // ── Reset y cierre del modal ──
   resetFormConsulta();
@@ -797,7 +849,12 @@ async function guardarConsulta(mantenerAbierto = false) {
     }
   }
 
-  toast(nuevaSolucionId ? 'Consulta guardada y nueva solución agregada a la base' : 'Consulta guardada correctamente');
+  if (modoVarios) {
+    const minCli = Math.max(1, Math.round(hhmmAMinutos(tiempo) / destinos.length));
+    toast(`Registrado en ${destinos.length} clientes · ${fmtMinutos(minCli)} a cada uno`);
+  } else {
+    toast(nuevaSolucionId ? 'Consulta guardada y nueva solución agregada a la base' : 'Consulta guardada correctamente');
+  }
 }
 
 // ────────── Cálculo de score de riesgo ──────────
@@ -1119,6 +1176,7 @@ function cerrarClienteSearch() {
 // ────────── Reset del form ──────────
 
 function resetFormConsulta() {
+  if (typeof variosReset === 'function') variosReset();
   // Limpiar buscador de cliente
   const clienteSearch = document.getElementById('r-cliente-search');
   if (clienteSearch) clienteSearch.value = '';
@@ -1259,4 +1317,66 @@ function _abrirSelectorArchivoConsulta() {
 function _consultaRemoveStaged(idx) {
   _consultaArchivosStaged.splice(idx, 1);
   _renderConsultaArchivos();
+}
+
+
+// ────────── Varios clientes: un mismo trabajo, tiempo dividido ──────────
+// El asesor carga UNA vez el trabajo y el tiempo total; se crea una consulta por cliente con
+// el tiempo repartido en partes iguales (redondeado al minuto). A él le suma el total completo.
+let _variosSel = new Set();
+
+function variosActivo() { const c = document.getElementById('r-varios-on'); return !!(c && c.checked); }
+function variosLista()  { return Array.from(_variosSel); }
+
+function variosToggle(on) {
+  const panel = document.getElementById('r-varios-panel');
+  const grp   = document.getElementById('r-grp-cliente');
+  if (panel) panel.style.display = on ? 'block' : 'none';
+  if (grp)   grp.style.display   = on ? 'none' : '';
+  if (on) { variosRender(); const s = document.getElementById('r-varios-search'); if (s) s.focus(); }
+  variosResumen();
+}
+
+function variosRender() {
+  const cont = document.getElementById('r-varios-lista');
+  if (!cont) return;
+  const q = ((document.getElementById('r-varios-search') || {}).value || '').trim().toLowerCase();
+  const nombres = (typeof clientes !== 'undefined' ? clientes : []).map(c => c.nombre).sort((a, b) => a.localeCompare(b, 'es'));
+  const lista = q ? nombres.filter(n => n.toLowerCase().includes(q)) : nombres;
+  cont.innerHTML = lista.length ? lista.map(n => `
+    <label class="rv-it${_variosSel.has(n) ? ' on' : ''}">
+      <input type="checkbox" ${_variosSel.has(n) ? 'checked' : ''} data-n="${escapeHtmlConsulta(n)}" onchange="variosMarcar(this)">
+      <span>${escapeHtmlConsulta(n)}</span>
+    </label>`).join('') : '<div class="rv-vacio">Sin resultados</div>';
+}
+
+function variosMarcar(el) {
+  const n = el.dataset.n;
+  if (el.checked) _variosSel.add(n); else _variosSel.delete(n);
+  el.closest('.rv-it').classList.toggle('on', el.checked);
+  variosResumen();
+}
+
+function variosQuitar(n) { _variosSel.delete(n); variosRender(); variosResumen(); }
+
+function variosResumen() {
+  const res = document.getElementById('r-varios-resumen');
+  if (!res) return;
+  const chips = document.getElementById('r-varios-chips');
+  if (chips) chips.innerHTML = Array.from(_variosSel).map(n =>
+    `<span class="rv-chip">${escapeHtmlConsulta(n)}<button type="button" onclick="variosQuitar(this.dataset.n)" data-n="${escapeHtmlConsulta(n)}" aria-label="Quitar">×</button></span>`).join('');
+  if (!variosActivo()) { res.textContent = ''; return; }
+  const n = _variosSel.size;
+  const v = parseFloat((document.getElementById('r-tiempo') || {}).value);
+  if (n < 2) { res.textContent = n === 0 ? 'Elegí los clientes a los que se lo hiciste.' : 'Elegí al menos un cliente más.'; return; }
+  if (!v || isNaN(v) || v <= 0 || typeof hhmmAMinutos !== 'function') { res.textContent = n + ' clientes elegidos. Cargá el tiempo total para ver cuánto va a cada uno.'; return; }
+  const total = hhmmAMinutos(v), porCli = Math.max(1, Math.round(total / n));
+  res.innerHTML = `<b>${n} clientes</b> · total ${fmtMinutos(total)} → <b>${fmtMinutos(porCli)}</b> a cada cliente. Tus horas suman el total.`;
+}
+
+function variosReset() {
+  _variosSel = new Set();
+  const c = document.getElementById('r-varios-on'); if (c) c.checked = false;
+  const s = document.getElementById('r-varios-search'); if (s) s.value = '';
+  variosToggle(false);
 }

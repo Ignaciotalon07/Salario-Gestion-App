@@ -39,6 +39,7 @@ function _avisoNota(ctx, freq, inicio, dur, vol) {
 
 // tipo: 'mensaje' (dos notas cortas, tipo WhatsApp) | 'alerta' (tres tonos, más insistente)
 function avisoSonido(tipo = 'mensaje') {
+  window._avisoUltimoSonido = Date.now();   // la campanita lo usa para no sonar dos veces seguidas
   if (localStorage.getItem('avisos_silencio') === '1') return;
   const ctx = _avisoAudioCtx();
   if (!ctx) return;
@@ -124,11 +125,9 @@ function avisoRepositorioNovedad(item, fueEditado) {
 // Suena igual que el Repositorio. Si estás en otra pestaña, el título parpadea
 // hasta que volvés a la plataforma.
 function avisoPendienteAsignado(cliente, reasignado) {
-  if (localStorage.getItem('avisos_asig') === '0') return;   // Configuración → Avisos y sonidos
-  avisoSonido('mensaje');
-  if (document.hidden) {
-    avisoParpadearTitulo(`📌 ${reasignado ? 'Te reasignaron' : 'Nuevo pendiente'}: ${cliente || ''}`, () => !document.hidden);
-  }
+  // Ya no suena acá: desde esta señal no se sabe QUIÉN lo creó (si lo creaste vos mismo desde otra
+  // pestaña también llega). El sonido, el movimiento de la campanita y el parpadeo del título los dispara
+  // campana.js cuando aparece una novedad real (de otra persona) en "Novedades".
 }
 
 // ────────── Pendientes que otros me generaron (para el Panel general) ──────────

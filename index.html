@@ -19,7 +19,7 @@
     <!-- Rediseño (capa que se carga después y pisa estilos; se activa con la clase "rd" en <html>) -->
     <link rel="stylesheet" href="gestion/css/login.css?v=20261214e" />
     <link rel="stylesheet" href="gestion/css/rediseno.css?v=20261216d" />
-    <link rel="stylesheet" href="gestion/css/campanas.css?v=5" />
+    <link rel="stylesheet" href="gestion/css/campanas.css?v=8" />
 
     <!-- Chart.js -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
@@ -2412,7 +2412,7 @@
     <script src="gestion/js/archivos-vistos.js?v=20261209c"></script>
     <script src="gestion/js/pendiente-archivos.js?v=20261209c"></script>
     <script src="gestion/js/pendientes.js?v=20261209c"></script>
-    <script src="gestion/js/consultas.js?v=20261209c"></script>
+    <script src="gestion/js/consultas.js?v=20261215c"></script>
     <script src="gestion/js/kb.js?v=20261209c"></script>
     <script src="gestion/js/implementacion.js?v=20261209c"></script>
     <script src="gestion/js/reporte-implementacion.js?v=20261209c"></script>
@@ -2445,9 +2445,9 @@
     <script src="gestion/js/registro-editar.js?v=20261209c"></script>
     <script src="gestion/js/reportes.js?v=20261209c"></script>
     <script src="gestion/js/consultas-reporte.js?v=20261209c"></script>
-    <script src="gestion/js/avisos.js?v=20261209c"></script>
+    <script src="gestion/js/avisos.js?v=20261215b"></script>
     <script src="gestion/js/saludo.js?v=20261209c"></script>
-    <script src="gestion/js/campana.js?v=20261209c"></script>
+    <script src="gestion/js/campana.js?v=20261215c"></script>
     <script src="gestion/js/hitos.js"></script>
     <script src="gestion/js/rediseno.js?v=20261209c"></script>
     <script src="gestion/js/perfil-panel.js?v=20261210b"></script>
@@ -2495,7 +2495,7 @@
         <div class="mc-body">
         <div class="mc-cols"><div class="mc-col mc-col-l">
         <div class="form-row" id="r-row-cliente">
-          <div class="form-group" style="flex: 1">
+          <div class="form-group" id="r-grp-cliente" style="flex: 1">
             <label class="fl">Cliente</label>
             <div style="position: relative">
               <input
@@ -2534,6 +2534,17 @@
             <select id="r-tipo-consulta" onchange="onTipoConsultaChange()">
               <option value="soporte">Soporte</option>
             </select>
+          </div>
+        </div>
+
+        <!-- Varios clientes: mismo trabajo para varios, el tiempo total se divide entre ellos -->
+        <div id="r-varios-wrap" class="rv-wrap">
+          <label class="rv-check"><input type="checkbox" id="r-varios-on" onchange="variosToggle(this.checked)"> Se lo hice a varios clientes <span>(el tiempo se divide entre ellos)</span></label>
+          <div id="r-varios-panel" style="display:none">
+            <input type="text" id="r-varios-search" class="rv-search" placeholder="Buscar clientes..." autocomplete="off" oninput="variosRender()" />
+            <div id="r-varios-lista" class="rv-lista"></div>
+            <div id="r-varios-chips" class="rv-chips"></div>
+            <div id="r-varios-resumen" class="rv-resumen"></div>
           </div>
         </div>
 
