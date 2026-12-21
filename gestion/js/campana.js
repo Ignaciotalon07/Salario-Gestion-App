@@ -19,8 +19,31 @@ function _campanaGuardar(o) {
   try { localStorage.setItem(_campanaClave(), JSON.stringify(o)); } catch (e) { /* sin almacenamiento */ }
 }
 // Firma de un aviso: su acción + el texto sin etiquetas (si el texto cambia, vuelve a ser nuevo)
+// Los NÚMEROS del texto no cuentan: "Hay 145 soluciones para revisar" y "Hay 141 soluciones para revisar" son el
+// mismo aviso (si no, cada vez que cambia el número volvería a aparecer como una novedad nueva).
+function _campanaNorm(texto) {
+  return String(texto || '').replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim().replace(/\d+/g, '#');
+}
 function _campanaFirma(t) {
-  return String(t.accion || '') + '|' + String(t.msg || '').replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
+  return String(t.accion || '') + '|' + _campanaNorm(t.msg);
+}
+// Pasa una firma vieja (con números en el texto) a la forma actual. La acción (que puede llevar ids) no se toca.
+function _campanaCanon(firma) {
+  const i = String(firma).indexOf('|');
+  if (i < 0) return firma;
+  return firma.slice(0, i + 1) + String(firma).slice(i + 1).replace(/\d+/g, '#');
+}
+// Unifica las claves guardadas antes de este cambio: las repetidas se juntan en una sola (la más reciente)
+function _campanaMigrarClaves(obj, valorT) {
+  let cambio = false;
+  Object.keys(obj).forEach(k => {
+    const c = _campanaCanon(k);
+    if (c === k) return;
+    const nuevo = obj[k];
+    if (!obj[c] || valorT(nuevo) > valorT(obj[c])) obj[c] = nuevo;
+    delete obj[k]; cambio = true;
+  });
+  return cambio;
 }
 
 // Al marcar un aviso como leído se guarda también su contenido: algunos avisos desaparecen
@@ -45,10 +68,14 @@ let _campanaConocidas = null;   // firmas ya vistas por esta pestaña (para sabe
 
 function campanaActualizar(tiles) {
   const borrados = _campanaBorrados();
+  const leidos = _campanaLeidos();
+  // Avisos guardados con el formato anterior (con números en el texto): se unifican una sola vez
+  const tv = v => (v && typeof v === 'object') ? (v.t || 0) : (v || 0);
+  let cambio = _campanaMigrarClaves(leidos, tv);
+  if (_campanaMigrarClaves(borrados, v => v || 0)) _campanaGuardarBorrados(borrados);
   const actuales = (tiles || []).map(t => ({ ...t, firma: _campanaFirma(t) })).filter(i => !borrados[i.firma]);
-  const leidos = _campanaLeidos(), vigentes = new Set(actuales.map(i => i.firma));
+  const vigentes = new Set(actuales.map(i => i.firma));
   const ahora = Date.now(), fantasmas = [];
-  let cambio = false;
   Object.keys(leidos).forEach(k => {
     if (vigentes.has(k)) return;
     const v = leidos[k];
