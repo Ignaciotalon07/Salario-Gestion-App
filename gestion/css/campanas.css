@@ -302,3 +302,18 @@ html.rd #modal-consulta .sol-sug__b .sol-sug__ok {
   background: linear-gradient(180deg, #f07a3c, #e5702e) !important; border-color: transparent !important; color: #fff !important;
   box-shadow: 0 4px 14px rgba(229,112,46,.35);
 }
+
+/* Registrar consulta, tema claro: la barra de botones no lleva fondo propio (se veía como una franja oscura)
+   y "Descartar consulta" se lee bien sobre el modal oscuro */
+html.rd #modal-consulta .mc-col-l .mc-actions,
+html.rd:not([data-theme="dark"]) #modal-consulta .mc-col-l .mc-actions,
+html.rd[data-theme="claro"] #modal-consulta .mc-col-l .mc-actions {
+  background: transparent !important; border: 0 !important; box-shadow: none !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;   /* el blur dibujaba una franja más oscura que el modal */
+}
+html.rd #modal-consulta .mc-actions .mc-descartar,
+html.rd:not([data-theme="dark"]) #modal-consulta .mc-actions .mc-descartar,
+html.rd[data-theme="claro"] #modal-consulta .mc-actions .mc-descartar {
+  color: #ffb0b0 !important; border-color: rgba(255, 110, 100, .55) !important; background: rgba(239, 68, 68, .16) !important;
+}
+html.rd #modal-consulta .mc-actions .mc-descartar:hover { background: rgba(239, 68, 68, .3) !important; color: #fff !important; }
