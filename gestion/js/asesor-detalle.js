@@ -675,6 +675,7 @@ function _calcularFilas(consultasCli, consultasInt) {
               : (c.categoria && c.categoria !== '—' ? `<span>${_escAsesor(catLabel)}</span>` : '')}
             ${c.repetida === 'si' ? '<span style="color:var(--amber);font-weight:600">· Repetida</span>' : ''}
           </div>
+          ${(!esInterna && c.contacto) ? `<div style="font-size:calc(11px*var(--fs,1));color:var(--text2);margin-top:3px;display:flex;align-items:center;gap:5px" title="Persona del cliente que consultó"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="#f97316" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"/></svg><span style="color:#f97316;font-weight:700">Consultó:</span> <b style="font-weight:600">${_escAsesor(c.contacto)}</b></div>` : ''}
         </div>
         <div style="text-align:right;flex-shrink:0">
           ${tiempoTxt ? `<div style="font-size:calc(12px*var(--fs,1));font-weight:600;color:var(--text2)">⏱ ${tiempoTxt}</div>` : ''}
